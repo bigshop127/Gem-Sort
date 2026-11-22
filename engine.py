@@ -25,6 +25,7 @@ from typing import Callable, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
+import adb_io as A
 import control as C
 import solver as S
 import vision as V
@@ -62,6 +63,10 @@ class Config:
     partial: bool = False                  # 目標管放不下整串時，能不能只搬一部分（實測不行就維持 False）
     opacity: float = 0.96
     panic_key: str = C.DEFAULT_PANIC_KEY
+    # 操控方式（11/22）：adb＝背景操控（adb 截圖／點擊，不碰滑鼠，模擬器被蓋住或縮到最小都照跑，見 adb_io.py）；
+    # screen＝原本的「框選範圍＋螢幕擷取＋點滑鼠」
+    control_mode: str = "adb"
+    adb_serial: str = A.DEFAULT_SERIAL     # BlueStacks「1」；連不上會自動改用開著 ADB 的那台
     # 「現在是不是自動操控」刻意不存檔：每次啟動都要人工按一次才會動，不會一開就搶滑鼠。
 
     @classmethod
@@ -241,11 +246,10 @@ class Engine:
                  clock: Optional[Callable[[], float]] = None,
                  palette: Optional[V.Palette] = None) -> None:
         self.cfg = cfg
-        self.grabber = grabber or V.ScreenGrabber()
-        self.tracker = RegionTracker(cfg)
-        self._click = clicker or C.click
+        self._injected = dict(grabber=grabber, clicker=clicker, busy=busy)   # 測試塞了假的就照用，不管 control_mode
         self.guard = guard
-        self._busy = busy or C.mouse_button_down
+        self.adb: Optional[A.AdbBackend] = None
+        self.apply_backend()
         self._analyze = analyzer or V.analyze
         self._sleep = sleep or time.sleep
         self._now = clock or time.monotonic
@@ -257,6 +261,28 @@ class Engine:
         self.region: Optional[V.Region] = None
         self._reset_level()
         self._reset_flow()
+
+    @property
+    def background(self) -> bool:
+        """現在是不是背景操控（adb）。"""
+        return self.adb is not None
+
+    def apply_backend(self) -> None:
+        """依 cfg.control_mode 換擷取／點擊的方式（面板切換「操控」時也叫這裡）。"""
+        inj = self._injected
+        if self.cfg.control_mode == "adb" and inj["grabber"] is None:
+            size = (self.cfg.region["width"], self.cfg.region["height"]) if self.cfg.region else A.DEFAULT_WORK_SIZE
+            self.adb = A.AdbBackend(self.cfg.adb_serial, size)
+            self.grabber = self.adb
+            self.tracker = A.AdbTracker(self.adb)
+            self._click = inj["clicker"] or self.adb.click
+            self._busy = inj["busy"] or (lambda: False)
+        else:
+            self.adb = None
+            self.grabber = inj["grabber"] or V.ScreenGrabber()
+            self.tracker = RegionTracker(self.cfg)
+            self._click = inj["clicker"] or C.click
+            self._busy = inj["busy"] or C.mouse_button_down
 
     # ---- 狀態重置 ----
     def _reset_level(self) -> None:

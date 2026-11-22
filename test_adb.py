@@ -1,0 +1,144 @@
+"""背景操控（adb_io.py）測試：假的 adb（不呼叫真的 adb.exe、不碰模擬器），拿 testdata 的真實盤面截圖當「模擬器畫面」，
+確認 ① 引擎切到 adb 模式後擷取／點擊都走 adb ② 辨識、規劃跟前景模式一樣 ③ 點擊座標正確換算成模擬器解析度。
+
+    python test_adb.py
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+
+_TMP = tempfile.mkdtemp(prefix="gemsort_adbtest_")
+os.environ["GEMSORT_DATA_DIR"] = _TMP
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+
+import control as C  # noqa: E402
+
+
+def _no_real_input(*a, **kw):
+    raise RuntimeError("測試不准送出真的滑鼠／鍵盤輸入")
+
+
+C._send = C.click = C.swipe = C.move_to = C.tap_key = _no_real_input
+
+import adb_io as A  # noqa: E402
+import engine as E  # noqa: E402
+import vision as V  # noqa: E402
+
+_passed = _failed = 0
+
+
+def check(name: str, cond: bool, detail: str = "") -> None:
+    global _passed, _failed
+    if cond:
+        _passed += 1
+        print(f"  PASS {name}")
+    else:
+        _failed += 1
+        print(f"  FAIL {name}  {detail}")
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.t = 1000.0
+
+    def now(self) -> float:
+        return self.t
+
+    def sleep(self, dt: float) -> None:
+        self.t += dt
+
+
+class Proc:
+    def __init__(self, out=b"", rc=0):
+        self.stdout, self.returncode, self.stderr = out, rc, b""
+
+
+def raw(img: np.ndarray) -> bytes:
+    h, w = img.shape[:2]
+    px = np.concatenate([img, np.full((h, w, 1), 255, np.uint8)], axis=2)
+    return np.array([w, h, 1, 0], dtype="<u4").tobytes() + px.tobytes()
+
+
+def main() -> int:
+    data = os.path.join(os.path.dirname(os.path.abspath(__file__)), "testdata")
+    shot = Image.open(os.path.join(data, "lvl1-2_0_start.png")).convert("RGB")
+    device = np.asarray(shot.resize((1280, 720), Image.BILINEAR))        # 模擬器 1280×720 的畫面
+    taps = []
+
+    def fake_run(path, *args, timeout=10.0):
+        if args[-1] == "screencap":
+            return Proc(raw(device))
+        if "tap" in args:
+            taps.append((int(args[-2]), int(args[-1])))
+        return Proc()
+
+    A.run = fake_run
+    A.find_adb = lambda: "adb"
+    A.try_connect = lambda path, serial: serial == "127.0.0.1:5555"
+
+    print("[1] 設定是 adb：引擎的擷取／點擊換成 adb，範圍是虛擬的、不用框選")
+    clock = Clock()
+    cfg = E.Config()
+    check("預設操控方式是背景 adb", cfg.control_mode == "adb")
+    cfg.region = {"left": 73, "top": 44, "width": 1129, "height": 636}
+    eng = E.Engine(cfg, guard=None, sleep=clock.sleep, clock=clock.now, palette=V.Palette())
+    check("背景模式：擷取＝adb、範圍＝(0,0,1129,636)、使用者按著滑鼠也不影響",
+          eng.background and eng.grabber is eng.adb and eng.tracker.current()[0] == (0, 0, 1129, 636) and eng._busy() is False)
+
+    print("[2] 真實盤面經 adb 截圖：辨識、規劃、點擊都正常，點擊座標換算到模擬器解析度")
+    eng.start_autoplay()
+    st = None
+    for _ in range(30):
+        st = eng.step()
+        clock.t += 0.2
+        if len(taps) >= 2:
+            break
+    check("讀到盤面並點了來源管、目標管（兩下 adb tap）", len(taps) >= 2, f"{st.kind if st else None}: {st.message if st else ''} taps={taps}")
+
+    # 對照：同一張畫面（縮成工作大小）用前景模式跑，點的位置換算後要一樣
+    work = np.asarray(Image.fromarray(device).resize((1129, 636), Image.BILINEAR))
+    clicks = []
+
+    class G:
+        backend = "fake"
+
+        def grab(self, region):
+            return work
+
+    clock2 = Clock()
+    cfg2 = E.Config()
+    cfg2.control_mode = "screen"
+    cfg2.region = {"left": 0, "top": 0, "width": 1129, "height": 636}
+    eng2 = E.Engine(cfg2, grabber=G(), clicker=lambda x, y, hold=0.06: clicks.append((x, y)), guard=None,
+                    busy=lambda: False, sleep=clock2.sleep, clock=clock2.now, palette=V.Palette())
+    eng2.start_autoplay()
+    for _ in range(30):
+        eng2.step()
+        clock2.t += 0.2
+        if len(clicks) >= 2:
+            break
+    want = [(round(x * 1279 / 1128), round(y * 719 / 635)) for x, y in clicks[:2]]
+    check("背景模式點的兩下＝前景模式點的位置（換算成 1280×720）",
+          len(taps) >= 2 and all(abs(a - c) <= 1 and abs(b - d) <= 1 for (a, b), (c, d) in zip(taps[:2], want)),
+          f"adb {taps[:2]} vs screen→device {want}")
+    check("點擊都落在模擬器畫面內", all(0 <= x < 1280 and 0 <= y < 720 for x, y in taps))
+
+    print("[3] 切回前景")
+    cfg.control_mode = "screen"
+    eng.apply_backend()
+    check("切回 screen → 螢幕擷取＋滑鼠", not eng.background and isinstance(eng.tracker, E.RegionTracker))
+
+    print(f"\n{_passed} 項通過，{_failed} 項失敗")
+    return 0 if _failed == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

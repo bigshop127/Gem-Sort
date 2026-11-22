@@ -7,6 +7,8 @@
 目前提供原始碼版（需要先裝 Python）：按本頁上方綠色的 **「Code」→「Download ZIP」**。<br>
 Source version for now (Python required): click the green **"Code" → "Download ZIP"** at the top of this page.
 
+> ⚠️ **目前只在 BlueStacks 5 上測試過。 / Only tested on BlueStacks 5 so far.**
+
 ---
 
 ## 中文
@@ -16,10 +18,22 @@ Source version for now (Python required): click the green **"Code" → "Download
 算出解法。可以只看它的建議，也可以讓它**自己點**，過關後還會自動按「下一關」連闖。
 
 ### ⚠️ 一定要在電腦上用模擬器玩
-輔助器是靠**截取電腦螢幕畫面**來看盤面的，所以遊戲必須開在**同一台電腦**的 Android 模擬器裡
-（例如 BlueStacks、雷電模擬器 LDPlayer、MuMu 模擬器），模擬器視窗要**看得到、不能被擋住**。
-
+遊戲必須開在**同一台電腦**的 Android 模擬器裡。**目前只在 BlueStacks 5 上測試過**；雷電、MuMu 等其他模擬器沒有測試。
 **在手機上直接玩的話，輔助器看不到畫面。**
+
+輔助器有兩種操控方式（面板最下面的「操控」按鈕切換）：
+- **背景 adb（預設）**：透過模擬器的 ADB 截圖和點擊，**不搶你的滑鼠**；模擬器被別的視窗蓋住、甚至縮到最小都照跑。需要先在 BlueStacks 打開 ADB（見下一段）。
+  *背景模式是 2026-11-22 新加的，目前只做過離線測試（用真實盤面截圖模擬），還沒在真遊戲上實際跑過。*
+- **前景滑鼠**：截取電腦螢幕、用滑鼠點。要先「① 框選畫面範圍」，模擬器視窗要**看得到、不能被擋住**。
+
+### 在 BlueStacks 打開 ADB（背景模式需要，只要做一次）
+1. 打開 BlueStacks，點右側工具列的**齒輪「設定」**。
+2. 左邊選 **「進階」**。
+3. 打開 **「Android 偵錯橋（ADB）」** 開關。下面會顯示位址，例如 `127.0.0.1:5555`。
+4. 按 **「儲存變更」**，照提示重新啟動 BlueStacks。
+5. 用多開管理器開好幾個 BlueStacks 時，每個實例都有自己的位址（`5555`、`5565`…），**要玩的那個實例**要各自打開。
+
+不用另外安裝 adb：輔助器會自動使用 BlueStacks 附的 `HD-Adb.exe`。預設連 `127.0.0.1:5555`，連不上時會自動找開著 ADB 的那一台。
 
 ### 需要什麼
 - Windows 10 / 11 電腦
@@ -35,7 +49,8 @@ Source version for now (Python required): click the green **"Code" → "Download
 ### 使用步驟
 先開模擬器、進到遊戲的關卡畫面，再操作輔助器：
 
-1. **按「① 框選畫面範圍」**：畫面會變暗，用滑鼠拖一個框，把整個寶石盤面框進去
+1. **背景 adb 模式（預設）不用框選**，直接看第 2 步。
+   用**前景滑鼠**模式時，按「① 框選畫面範圍」：畫面會變暗，用滑鼠拖一個框，把整個寶石盤面框進去
    （多框一點邊沒關係）。框好會自動記住是哪個模擬器視窗，之後**搬動視窗不用重框**；
    **改變視窗大小就要重框**。
 2. **先別開自動，看預覽圖**：面板上會顯示程式看到的畫面，每顆寶石上的**色點**是程式讀到的顏色，
@@ -58,7 +73,9 @@ Source version for now (Python required): click the green **"Code" → "Download
   如果還是一樣，打開同資料夾的 `palette.json`，刪掉名字像 `h123` 這種不認識的顏色那一項。
 - **「別的程式的視窗……蓋在遊戲畫面上，自動操控已停止」**：把擋在模擬器前面的視窗（瀏覽器、全螢幕遊戲等）移開或縮小，再按一次「▶ 開始自動」。
 - **改了模擬器視窗大小後就認不得**：重新按「① 框選畫面範圍」。
-- **注意**：開自動時，輔助器會**真的移動你的滑鼠去點**，這段時間請不要同時用電腦做別的事。
+- **注意**：用**前景滑鼠**模式開自動時，輔助器會**真的移動你的滑鼠去點**，這段時間請不要同時用電腦做別的事。背景 adb 模式不會動到滑鼠。
+- **背景模式說連不到模擬器**：確認 BlueStacks 有開，而且照上面的步驟打開了 ADB。
+- **其他模擬器（雷電、MuMu、夜神）可以嗎？** 沒有測試過。輔助器會試著連這些模擬器常用的 ADB 位址；有些模擬器縮到最小時會暫停畫面，背景模式就看不到東西。
 - 設定存在同資料夾的 `config.json`、`palette.json`；停手時的截圖存在 `debug\` 資料夾，回報問題時可以附上。
 
 ---
@@ -71,10 +88,23 @@ tube and works out a solution. You can just follow its suggestions, or let it **
 it can also press "Next level" automatically and keep going.
 
 ### ⚠️ You must play in an emulator on your PC
-The assistant reads the board by **capturing your PC screen**, so the game has to run in an Android emulator on the
-**same PC** (e.g. BlueStacks, LDPlayer, MuMu), and the emulator window must be **visible and not covered**.
-
+The game has to run in an Android emulator on the **same PC**. **Only tested on BlueStacks 5 so far**; LDPlayer, MuMu and others are untested.
 **If you play on your phone, the assistant cannot see the game.**
+
+There are two control modes (switch with the "操控" button at the bottom of the panel):
+- **Background ADB (default, "操控：背景 adb")**: screenshots and taps go through the emulator's ADB, so it **never touches your mouse**
+  and keeps working when the emulator is covered or even minimised. Enable ADB in BlueStacks first (next section).
+  *Background mode was added on 2026-11-22 and has only been tested offline (with real board screenshots) so far, not yet in the live game.*
+- **Foreground mouse ("操控：前景滑鼠")**: captures your PC screen and clicks with the mouse. Select the area with "① 框選畫面範圍" first, and keep the emulator window **visible and not covered**.
+
+### Enable ADB in BlueStacks (needed for background mode, once)
+1. Open BlueStacks and click the **gear icon (Settings)** on the right-hand toolbar.
+2. Choose **Advanced** on the left.
+3. Turn on **Android Debug Bridge (ADB)**. An address is shown below it, e.g. `127.0.0.1:5555`.
+4. Click **Save changes** and restart BlueStacks when asked.
+5. If you run several BlueStacks instances (Multi-Instance Manager), each has its own address (`5555`, `5565`, …). Turn ADB on in **the instance you play in**.
+
+No separate adb install is needed: the assistant uses the `HD-Adb.exe` that comes with BlueStacks. It connects to `127.0.0.1:5555` by default and falls back to whichever emulator has ADB running.
 
 ### Requirements
 - A Windows 10 / 11 PC
@@ -93,7 +123,8 @@ The panel is currently Chinese only. Here is what the buttons mean:
 
 | On screen | Meaning |
 |---|---|
-| ① 框選畫面範圍 | Select the game area |
+| 操控：背景 adb / 操控：前景滑鼠 | Control mode: background ADB / foreground mouse (click to switch) |
+| ① 框選畫面範圍 | Select the game area (foreground mode only) |
 | ▶ 開始自動 / ■ 停止自動 | Start / stop auto-play |
 | 暫停 / 繼續 | Pause / resume |
 | 連闖上限 | Max levels in a row (`0` = unlimited) |
@@ -103,7 +134,8 @@ The panel is currently Chinese only. Here is what the buttons mean:
 ### How to use
 Open the emulator and go into a level first, then:
 
-1. **Click "① 框選畫面範圍"** (select area): the screen dims — drag a box around the whole gem board
+1. **Background ADB mode (default) needs no area selection** — go to step 2.
+   In **foreground mouse** mode, click "① 框選畫面範圍" (select area): the screen dims — drag a box around the whole gem board
    (a bit of extra margin is fine). The assistant remembers which emulator window it is, so **moving the window is
    fine**, but **after resizing the window you must select again**.
 2. **Don't turn on auto-play yet — check the preview**: the panel shows what the program sees. The **coloured dot**
@@ -132,8 +164,10 @@ stops after 5 levels and waits for you.
 - **"別的程式的視窗……蓋在遊戲畫面上，自動操控已停止" (another window is covering the game, auto-play stopped)**: move or
   minimise whatever window is in front of the emulator (browser, full-screen game, …), then click "▶ 開始自動" again.
 - **Stops recognising after you resized the emulator**: click "① 框選畫面範圍" again.
-- **Note**: while auto-play is on, the assistant **really moves your mouse and clicks**, so don't use the PC for
-  anything else at the same time.
+- **Note**: in **foreground mouse** mode the assistant **really moves your mouse and clicks**, so don't use the PC for
+  anything else at the same time. Background ADB mode never touches the mouse.
+- **Background mode can't connect to the emulator**: make sure BlueStacks is running and ADB is enabled (steps above).
+- **Other emulators (LDPlayer, MuMu, Nox)?** Not tested. The assistant tries their usual ADB addresses; some emulators pause rendering when minimised, which breaks background mode.
 - Settings are saved in `config.json` and `palette.json` next to the program; screenshots taken when it stops are
   saved in the `debug\` folder — attach them if you report a problem.
 

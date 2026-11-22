@@ -338,7 +338,7 @@ class AssistApp(tk.Tk):
         y = top
         x = x_right
         region, _ = self.engine.tracker.current()
-        if region is not None:
+        if region is not None and not self.engine.background:
             def hits(px: int) -> bool:
                 l, t, r, b = self._panel_rect(px, y)
                 return not (r <= region.left or l >= region.right or b <= region.top or t >= region.bottom)
@@ -348,7 +348,9 @@ class AssistApp(tk.Tk):
 
     def _overlaps_region(self) -> bool:
         """面板（含標題列）有沒有蓋在遊戲畫面範圍上。蓋住的話不只點擊會點到自己，
-        擷取到的畫面也會被面板本身汙染，辨識就全歪了。"""
+        擷取到的畫面也會被面板本身汙染，辨識就全歪了。背景操控（adb）不看桌面，怎麼蓋都沒關係。"""
+        if self.engine.background:
+            return False
         region, _ = self.engine.tracker.current()
         if region is None:
             return False
@@ -427,6 +429,8 @@ class AssistApp(tk.Tk):
 
         bar = tk.Frame(self, bg=BG)
         bar.pack(fill="x", padx=12, pady=12)
+        self.mode_btn = tk.Button(bar, text="", command=self.toggle_mode, **btn_style())
+        self.mode_btn.pack(side="left", padx=2)
         tk.Button(bar, text="① 框選畫面範圍", command=self.start_select, **btn_style()).pack(side="left", padx=2)
         self.pause_btn = tk.Button(bar, text="暫停", command=self.toggle_pause, **btn_style())
         self.pause_btn.pack(side="left", padx=2)
@@ -437,6 +441,7 @@ class AssistApp(tk.Tk):
         self._draw_preview(None, None, None)
         self._sync_region_info()
         self._sync_auto_note()
+        self._sync_mode_btn()
 
     # -- 事件迴圈 --
     def _pump(self) -> None:
@@ -477,9 +482,9 @@ class AssistApp(tk.Tk):
             self.auto_note.config(text=f"執行中 · 已走 {moves} 步 · 連闖 {levels} 關 · 按 {self.cfg.panic_key} 停止",
                                   fg=ACCENT)
         else:
+            what = "背景操控，不會動到滑鼠" if self.engine.background else "開啟後程式會自己點滑鼠"
             self.auto_note.config(
-                text=f"開啟後程式會自己點滑鼠（已走 {moves} 步 · 連闖 {levels} 關）" if moves or levels
-                else "開啟後程式會自己點滑鼠", fg=FG_DIM)
+                text=f"{what}（已走 {moves} 步 · 連闖 {levels} 關）" if moves or levels else what, fg=FG_DIM)
 
     def _on_max_levels(self) -> None:
         try:
@@ -493,7 +498,36 @@ class AssistApp(tk.Tk):
                 self.cfg.save()
             self.flash("連闖不設上限" if n == 0 else f"連闖上限 {n} 關（到了會停手等你）", 5)
 
+    def _sync_mode_btn(self) -> None:
+        text = "操控：背景 adb" if self.engine.background else "操控：前景滑鼠"
+        if self.mode_btn.cget("text") != text:
+            self.mode_btn.config(text=text)
+
+    def toggle_mode(self) -> None:
+        """切換操控方式：背景（adb，不碰滑鼠、模擬器縮小也能跑）↔ 前景（框選範圍＋點滑鼠，原本的方式）。"""
+        to_adb = not self.engine.background
+        with self.lock:
+            self.engine.stop_autoplay()
+            self.cfg.control_mode = "adb" if to_adb else "screen"
+            self.cfg.save()
+            self.engine.apply_backend()
+            self.engine.rebuild()
+        self._sync_auto_note()
+        self._sync_mode_btn()
+        self._sync_region_info()
+        self.dock()
+        if to_adb:
+            self.flash("已切到背景操控：畫面跟點擊都走 adb，模擬器被蓋住或縮到最小都照跑，滑鼠可以拿去做別的事。", 10)
+        else:
+            self.flash("已切回前景操控：照框選的範圍擷取、用滑鼠點（模擬器要在最上層）。", 10)
+
     def _sync_region_info(self) -> None:
+        if self.engine.background:
+            a = self.engine.adb
+            text = f"背景操控（adb）· 模擬器 {a.serial or a.serial_wanted} · 不用框選，模擬器縮到最小也能跑"
+            if self.region_info.cget("text") != text:
+                self.region_info.config(text=text)
+            return
         region = self.engine.region
         if region is None and self.cfg.region:
             region = V.Region.from_dict(self.cfg.region)
@@ -623,6 +657,9 @@ class AssistApp(tk.Tk):
 
     # -- ① 框選 --
     def start_select(self) -> None:
+        if self.engine.background:
+            self.flash("背景操控不用框選範圍（畫面直接從模擬器裡面抓）。要改回框選＋點滑鼠，按「操控」切換。", 10)
+            return
         if self.overlay is not None:
             return
         self.engine.stop_autoplay()
@@ -682,11 +719,14 @@ class AssistApp(tk.Tk):
         lim = self.cfg.max_levels
         cost = ("過關後會自動連闖，「下一關」每關花 1 顆鑽石"
                 + (f"（這次最多連闖 {lim} 關）" if lim else "（目前不設上限，直到鑽石用完或遇到認不得的畫面）") + "。")
-        if not messagebox.askyesno(
-                "開始自動操控",
-                f"接下來程式會自己在框選的範圍內點擊滑鼠。\n\n{cost}\n\n"
-                f"隨時要停止：\n　• 按 {self.cfg.panic_key}（不用切回面板也有效）\n　• 或再按一次「■ 停止自動」\n\n"
-                f"開始前請確認模擬器視窗在最上層、沒有被其他視窗擋住。\n\n要開始嗎？", parent=self):
+        if self.engine.background:
+            msg = (f"接下來程式會在背景透過 adb 自己操作模擬器（不會動到你的滑鼠，模擬器縮到最小也照跑）。\n\n{cost}\n\n"
+                   f"隨時要停止：\n　• 按 {self.cfg.panic_key}（在任何程式裡按都有效）\n　• 或再按一次「■ 停止自動」\n\n要開始嗎？")
+        else:
+            msg = (f"接下來程式會自己在框選的範圍內點擊滑鼠。\n\n{cost}\n\n"
+                   f"隨時要停止：\n　• 按 {self.cfg.panic_key}（不用切回面板也有效）\n　• 或再按一次「■ 停止自動」\n\n"
+                   f"開始前請確認模擬器視窗在最上層、沒有被其他視窗擋住。\n\n要開始嗎？")
+        if not messagebox.askyesno("開始自動操控", msg, parent=self):
             return
         self.engine.start_autoplay()
         self.worker.resume()
