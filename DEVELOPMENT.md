@@ -149,3 +149,9 @@
 所以流程是：問使用者 → 關 BlueStacks（先正常關、10 秒後強制）→ 用位元組改那一行（先備份 `.bak-時間`）→ 重開設定的那個實例（`HD-Player.exe --instance <key>`）。
 設定檔權限是 Everyone 完全控制，不用系統管理員。改設定檔有離線測試（`test_bluestacks.py`）；關／重開 BlueStacks 那段沒有實機跑過。
 
+## 中／English 介面（2026-12-14）
+`i18n.py`（跟 Stephen Curry Assistant 同一份，環境變數改成 `GEMSORT_LANG`／`GEMSORT_DATA_DIR`）：每句給使用者看的字都寫成 `tr("中文", "English")`。
+語言順序：環境變數 `GEMSORT_LANG` → `config.json` 的 `language` → 中文。面板右上「English／中文」切換，存回設定檔；
+固定的字由 `AssistApp._apply_texts()` 換，引擎訊息是產生時才翻，所以切換後新的訊息才會變語言。
+**新增介面字串一律包 `tr()`**；測試都用中文比對（預設中文），`GEMSORT_LANG=en` 跑 test_engine 只會有比對中文字的那幾項失敗、不該有 Traceback。
+

@@ -56,6 +56,8 @@ import tkinter as tk  # noqa: E402
 from tkinter import messagebox  # noqa: E402
 
 import control as C  # noqa: E402
+import i18n  # noqa: E402
+from i18n import tr  # noqa: E402
 import engine as E  # noqa: E402
 import render as R  # noqa: E402
 import vision as V  # noqa: E402
@@ -160,7 +162,7 @@ class RegionOverlay(tk.Toplevel):
         self.canvas.pack(fill="both", expand=True)
         mid = screen.width // 2
         self.canvas.create_text(mid, 54, fill="#ffffff", font=(UI_FONT, 24, "bold"),
-                                text="拖曳框出「模擬器裡的遊戲畫面」")
+                                text=tr("拖曳框出「模擬器裡的遊戲畫面」", "Drag a box around the game screen in the emulator"))
         self.hint_id = self.canvas.create_text(mid, 96, fill="#c8ccd2", font=(UI_FONT, 14), text="")
         self.error_id = self.canvas.create_text(mid, 132, fill="#ff8a8a", font=(UI_FONT, 14, "bold"), text="")
         self._hint()
@@ -178,9 +180,11 @@ class RegionOverlay(tk.Toplevel):
 
     def _hint(self, error: str = "") -> None:
         if self.sel is None:
-            text = "整個寶石盤面（所有管子）要在框裡，多包一點邊沒關係　　Esc 取消"
+            text = tr("整個寶石盤面（所有管子）要在框裡，多包一點邊沒關係　　Esc 取消",
+                      "The whole board (all tubes) must be inside; a bit of extra margin is fine.    Esc = cancel")
         else:
-            text = "方向鍵微調位置（Shift＝改大小，Ctrl＝一次 10px）　Enter 確定　重新拖曳可重框　Esc 取消"
+            text = tr("方向鍵微調位置（Shift＝改大小，Ctrl＝一次 10px）　Enter 確定　重新拖曳可重框　Esc 取消",
+                      "Arrow keys nudge (Shift = resize, Ctrl = 10 px)   Enter = OK   drag again to redo   Esc = cancel")
         self.canvas.itemconfig(self.hint_id, text=text)
         self.canvas.itemconfig(self.error_id, text=error)
 
@@ -217,7 +221,7 @@ class RegionOverlay(tk.Toplevel):
                                 or self.sel[3] - self.sel[1] < self.MIN_SIZE):
             self.sel = None
             self._redraw()
-            self._hint("框太小了，請沿著遊戲畫面的邊緣重新拖一次")
+            self._hint(tr("框太小了，請沿著遊戲畫面的邊緣重新拖一次", "Too small. Drag again along the edges of the game screen"))
             return
         self._hint()
 
@@ -240,7 +244,7 @@ class RegionOverlay(tk.Toplevel):
 
     def confirm(self) -> None:
         if self.sel is None:
-            self._hint("還沒框出範圍——請先拖曳")
+            self._hint(tr("還沒框出範圍——請先拖曳", "No box yet. Drag one first"))
             return
         x0, y0, x1, y1 = self.sel
         region = V.Region(self.screen.left + x0, self.screen.top + y0, x1 - x0, y1 - y0)
@@ -280,7 +284,7 @@ class AssistApp(tk.Tk):
         gc.disable()
         self._next_gc = time.monotonic() + GC_EVERY
 
-        self.title("寶石排序輔助器")
+        self.title(tr("寶石排序輔助器", "Gem Sort Assistant"))
         self.configure(bg=BG)
         if not HEADLESS:
             self.attributes("-topmost", True)
@@ -365,7 +369,8 @@ class AssistApp(tk.Tk):
         who = self.engine.tracker.blocker(x, y)
         if who is None:
             return None
-        return f"{who}蓋在遊戲畫面上，自動操控已停止。請把它移開（或把模擬器拉到最上層）再開始。"
+        return tr(f"{who}蓋在遊戲畫面上，自動操控已停止。請把它移開（或把模擬器拉到最上層）再開始。",
+                  f"{who} is covering the game screen, auto-play stopped. Move it away (or bring the emulator to the front) and start again.")
 
     # -- 版面 --
     def _build_ui(self) -> None:
@@ -373,9 +378,13 @@ class AssistApp(tk.Tk):
         head.pack(fill="x", padx=16, pady=(14, 0))
         self.dot = tk.Label(head, text="●", bg=BG, fg=FG_DIM, font=(UI_FONT, 14))
         self.dot.pack(side="left")
-        self.state_name = tk.Label(head, text="尚未框選範圍", bg=BG, fg=FG_DIM,
+        self.state_name = tk.Label(head, text=tr("尚未框選範圍", "No area selected"), bg=BG, fg=FG_DIM,
                                    font=(UI_FONT, 20, "bold"), anchor="w")
         self.state_name.pack(side="left", padx=(8, 0))
+        # 中／English 切換（按鈕上寫的是「要切過去的語言」）
+        self.lang_btn = tk.Button(head, text="", command=self.toggle_lang,
+                                  **dict(btn_style(), font=(UI_FONT, 9), padx=8, pady=2))
+        self.lang_btn.pack(side="right")
         self.state_hint = tk.Label(self, text="", bg=BG, fg=FG_DIM, font=(UI_FONT, 10), anchor="w",
                                    wraplength=PREVIEW_W, justify="left")
         self.state_hint.pack(fill="x", padx=16, pady=(0, 6))
@@ -393,7 +402,7 @@ class AssistApp(tk.Tk):
 
         auto = tk.Frame(self, bg=BG)
         auto.pack(fill="x", padx=16, pady=(10, 0))
-        self.auto_btn = tk.Button(auto, text="▶ 開始自動", command=self.toggle_autoplay,
+        self.auto_btn = tk.Button(auto, text=tr("▶ 開始自動", "▶ Start auto"), command=self.toggle_autoplay,
                                   **btn_style(bg="#2f6b38", fg="#dff5e2"))
         self.auto_btn.pack(side="left")
         self.auto_note = tk.Label(auto, text="", bg=BG, fg=FG_DIM, font=(UI_FONT, 9))
@@ -401,7 +410,8 @@ class AssistApp(tk.Tk):
 
         lim = tk.Frame(self, bg=BG)
         lim.pack(fill="x", padx=16, pady=(6, 0))
-        tk.Label(lim, text="連闖上限", bg=BG, fg=FG_DIM, font=(UI_FONT, 9)).pack(side="left")
+        self.lim_lbl = tk.Label(lim, text="", bg=BG, fg=FG_DIM, font=(UI_FONT, 9))
+        self.lim_lbl.pack(side="left")
         self.max_var = tk.StringVar(value=str(self.cfg.max_levels))
         self.max_spin = tk.Spinbox(lim, from_=0, to=999, width=4, textvariable=self.max_var,
                                    command=self._on_max_levels, bg=BG_PANEL, fg=FG,
@@ -410,11 +420,11 @@ class AssistApp(tk.Tk):
         self.max_spin.pack(side="left", padx=(6, 0))
         self.max_spin.bind("<Return>", lambda _e: self._on_max_levels())
         self.max_spin.bind("<FocusOut>", lambda _e: self._on_max_levels())
-        tk.Label(lim, text="關（0＝不限；「下一關」每關花 1 顆鑽石）", bg=BG, fg=FG_DIM,
-                 font=(UI_FONT, 9)).pack(side="left", padx=(6, 0))
+        self.lim_unit = tk.Label(lim, text="", bg=BG, fg=FG_DIM, font=(UI_FONT, 9))
+        self.lim_unit.pack(side="left", padx=(6, 0))
 
-        tk.Label(self, text="最近動作", bg=BG, fg=FG_DIM, font=(UI_FONT, 9), anchor="w").pack(
-            fill="x", padx=16, pady=(10, 0))
+        self.recent_lbl = tk.Label(self, text="", bg=BG, fg=FG_DIM, font=(UI_FONT, 9), anchor="w")
+        self.recent_lbl.pack(fill="x", padx=16, pady=(10, 0))
         # 可捲動的 Text（滑鼠滾輪／右邊捲軸），新訊息進來若本來就停在最底下就自動捲到最新。
         # 舊版是固定高度的 Label：長訊息一折行就把最新的擠出畫面、又沒辦法捲。
         log_wrap = tk.Frame(self, bg="#15181d")
@@ -431,18 +441,45 @@ class AssistApp(tk.Tk):
         bar.pack(fill="x", padx=12, pady=12)
         self.mode_btn = tk.Button(bar, text="", command=self.toggle_mode, **btn_style())
         self.mode_btn.pack(side="left", padx=2)
-        tk.Button(bar, text="開啟 ADB", command=self.enable_adb, **btn_style()).pack(side="left", padx=2)
-        tk.Button(bar, text="① 框選畫面範圍", command=self.start_select, **btn_style()).pack(side="left", padx=2)
-        self.pause_btn = tk.Button(bar, text="暫停", command=self.toggle_pause, **btn_style())
+        self.adb_btn = tk.Button(bar, text="", command=self.enable_adb, **btn_style())
+        self.adb_btn.pack(side="left", padx=2)
+        self.select_btn = tk.Button(bar, text="", command=self.start_select, **btn_style())
+        self.select_btn.pack(side="left", padx=2)
+        self.pause_btn = tk.Button(bar, text="", command=self.toggle_pause, **btn_style())
         self.pause_btn.pack(side="left", padx=2)
 
         self.footer = tk.Label(self, text="", bg=BG, fg="#5c626b", font=("Consolas", 8))
         self.footer.pack(fill="x", padx=16, pady=(0, 8))
 
-        self._draw_preview(None, None, None)
+        self._apply_texts()
+
+    def _apply_texts(self) -> None:
+        """把面板上固定的字換成目前的語言（啟動時、切換語言時）。會變的字由各 _sync_* 處理。"""
+        self.title(tr("寶石排序輔助器", "Gem Sort Assistant"))
+        self.lang_btn.config(text="English" if i18n.LANG == "zh" else "中文")
+        self.lim_lbl.config(text=tr("連闖上限", "Level limit"))
+        self.lim_unit.config(text=tr("關（0＝不限；「下一關」每關花 1 顆鑽石）", "(0 = no limit; each “Next level” costs 1 diamond)"))
+        self.recent_lbl.config(text=tr("最近動作", "Recent actions"))
+        self.adb_btn.config(text=tr("開啟 ADB", "Turn on ADB"))
+        self.select_btn.config(text=tr("① 框選畫面範圍", "① Select area"))
+        if self.last_status is None or self.last_status.kind == "waiting":
+            self.state_name.config(text=tr("等待中", "Waiting") if self.cfg.region or self.engine.background
+                                   else tr("尚未框選範圍", "No area selected"))
+        if self._photo is None:
+            self._draw_preview(None, None, None)
         self._sync_region_info()
         self._sync_auto_note()
         self._sync_mode_btn()
+        self._sync_pause_btn()
+
+    def toggle_lang(self) -> None:
+        lang = "en" if i18n.LANG == "zh" else "zh"
+        i18n.set_lang(lang)
+        with self.lock:
+            self.cfg.language = lang
+            self.cfg.save()
+        self._apply_texts()
+        self.flash(tr("介面改成中文了（新訊息會用中文）。", "Switched to English (new messages will be in English)."), 6)
 
     # -- 事件迴圈 --
     def _pump(self) -> None:
@@ -451,7 +488,7 @@ class AssistApp(tk.Tk):
         if C.panic_pressed(self.cfg.panic_key) and self.engine.autoplay:
             self.engine.stop_autoplay()
             self._sync_auto_note()
-            self.flash(f"已按下 {self.cfg.panic_key}，自動操控已停止")
+            self.flash(tr(f"已按下 {self.cfg.panic_key}，自動操控已停止", f"{self.cfg.panic_key} pressed, auto-play stopped"))
 
         self._sync_pause_btn()
         if time.monotonic() >= self._next_gc:
@@ -469,23 +506,26 @@ class AssistApp(tk.Tk):
         self._pump_job = self.after(60, self._pump)
 
     def _sync_pause_btn(self) -> None:
-        want = "繼續" if self.worker.paused else "暫停"
+        want = tr("繼續", "Resume") if self.worker.paused else tr("暫停", "Pause")
         if self.pause_btn.cget("text") != want:
             self.pause_btn.config(text=want)
 
     def _sync_auto_note(self) -> None:
         on = self.engine.autoplay
-        self.auto_btn.config(text="■ 停止自動" if on else "▶ 開始自動",
+        self.auto_btn.config(text=tr("■ 停止自動", "■ Stop auto") if on else tr("▶ 開始自動", "▶ Start auto"),
                              bg="#7a3030" if on else "#2f6b38",
                              fg="#f7dede" if on else "#dff5e2")
         moves, levels = self.engine.moves_done, self.engine.levels_done
         if on:
-            self.auto_note.config(text=f"執行中 · 已走 {moves} 步 · 連闖 {levels} 關 · 按 {self.cfg.panic_key} 停止",
+            self.auto_note.config(text=tr(f"執行中 · 已走 {moves} 步 · 連闖 {levels} 關 · 按 {self.cfg.panic_key} 停止",
+                                          f"Running · {moves} moves · {levels} levels · {self.cfg.panic_key} to stop"),
                                   fg=ACCENT)
         else:
-            what = "背景操控，不會動到滑鼠" if self.engine.background else "開啟後程式會自己點滑鼠"
+            what = (tr("背景操控，不會動到滑鼠", "Background mode, your mouse stays free") if self.engine.background
+                    else tr("開啟後程式會自己點滑鼠", "When on, it clicks the mouse by itself"))
             self.auto_note.config(
-                text=f"{what}（已走 {moves} 步 · 連闖 {levels} 關）" if moves or levels else what, fg=FG_DIM)
+                text=tr(f"{what}（已走 {moves} 步 · 連闖 {levels} 關）", f"{what} ({moves} moves · {levels} levels)")
+                if moves or levels else what, fg=FG_DIM)
 
     def _on_max_levels(self) -> None:
         try:
@@ -497,25 +537,30 @@ class AssistApp(tk.Tk):
             with self.lock:
                 self.cfg.max_levels = n
                 self.cfg.save()
-            self.flash("連闖不設上限" if n == 0 else f"連闖上限 {n} 關（到了會停手等你）", 5)
+            self.flash(tr("連闖不設上限", "No level limit") if n == 0
+                       else tr(f"連闖上限 {n} 關（到了會停手等你）", f"Level limit {n} (it stops and waits for you there)"), 5)
 
     def enable_adb(self) -> None:
         """一鍵打開 BlueStacks 的 ADB（背景模式需要）：關 BlueStacks → 改設定檔一行（先備份）→ 重開原本的模擬器。"""
         import bluestacks
         on = bluestacks.adb_enabled()
         if on is None:
-            messagebox.showinfo("開啟 ADB", "找不到 BlueStacks 5 的設定檔。\n\n請在模擬器的「設定 → 進階」手動打開「Android 偵錯橋（ADB）」。",
+            messagebox.showinfo(tr("開啟 ADB", "Turn on ADB"),
+                                tr("找不到 BlueStacks 5 的設定檔。\n\n請在模擬器的「設定 → 進階」手動打開「Android 偵錯橋（ADB）」。",
+                                   "Can't find the BlueStacks 5 settings file.\n\nTurn on “Android Debug Bridge (ADB)” yourself in the emulator under Settings → Advanced."),
                                 parent=self)
             return
         if on:
-            self.flash("BlueStacks 的 ADB 已經是開的，背景模式可以直接用。", 6)
+            self.flash(tr("BlueStacks 的 ADB 已經是開的，背景模式可以直接用。", "BlueStacks ADB is already on. Background mode is ready."), 6)
             return
         if getattr(self, "_adb_job", None):
             return
         if bluestacks.running() and not messagebox.askyesno(
-                "開啟 ADB",
-                "要打開 ADB，必須先把 BlueStacks（所有多開視窗）關掉，改好設定再重新開啟。\n\n"
-                "模擬器裡正在玩的東西會被關掉。要繼續嗎？", parent=self):
+                tr("開啟 ADB", "Turn on ADB"),
+                tr("要打開 ADB，必須先把 BlueStacks（所有多開視窗）關掉，改好設定再重新開啟。\n\n"
+                   "模擬器裡正在玩的東西會被關掉。要繼續嗎？",
+                   "To turn on ADB, BlueStacks (all its windows) has to close, then it starts again with the new setting.\n\n"
+                   "Whatever is running in the emulator will be closed. Continue?"), parent=self):
             return
         with self.lock:
             self.engine.stop_autoplay()
@@ -530,9 +575,10 @@ class AssistApp(tk.Tk):
             try:
                 ok = bluestacks.enable_adb(inst.key if inst else None, log=msgs.put)
             except Exception as e:  # noqa: BLE001 — 什麼錯都要讓使用者看到
-                msgs.put(f"開啟 ADB 失敗：{e}")
+                msgs.put(tr(f"開啟 ADB 失敗：{e}", f"Turning on ADB failed: {e}"))
                 ok = False
-            msgs.put("完成：等模擬器開好、進到遊戲後就能用背景模式。" if ok else "沒有完成，請改用手動方式（見說明）。")
+            msgs.put(tr("完成：等模擬器開好、進到遊戲後就能用背景模式。", "Done. Once the emulator is up and the game is open, background mode works.") if ok
+                     else tr("沒有完成，請改用手動方式（見說明）。", "Didn't finish. Please do it by hand (see the guide)."))
             msgs.put("")                       # 結束記號
 
         def poll() -> None:
@@ -552,7 +598,7 @@ class AssistApp(tk.Tk):
         self.after(200, poll)
 
     def _sync_mode_btn(self) -> None:
-        text = "操控：背景 adb" if self.engine.background else "操控：前景滑鼠"
+        text = tr("操控：背景 adb", "Mode: ADB") if self.engine.background else tr("操控：前景滑鼠", "Mode: mouse")
         if self.mode_btn.cget("text") != text:
             self.mode_btn.config(text=text)
 
@@ -570,14 +616,17 @@ class AssistApp(tk.Tk):
         self._sync_region_info()
         self.dock()
         if to_adb:
-            self.flash("已切到背景操控：畫面跟點擊都走 adb，模擬器被蓋住或縮到最小都照跑，滑鼠可以拿去做別的事。", 10)
+            self.flash(tr("已切到背景操控：畫面跟點擊都走 adb，模擬器被蓋住或縮到最小都照跑，滑鼠可以拿去做別的事。",
+                          "Background mode: screen and taps go through ADB. Works even if the emulator is covered or minimized; your mouse is free."), 10)
         else:
-            self.flash("已切回前景操控：照框選的範圍擷取、用滑鼠點（模擬器要在最上層）。", 10)
+            self.flash(tr("已切回前景操控：照框選的範圍擷取、用滑鼠點（模擬器要在最上層）。",
+                          "Mouse mode: captures the selected area and clicks with the mouse (keep the emulator on top)."), 10)
 
     def _sync_region_info(self) -> None:
         if self.engine.background:
             a = self.engine.adb
-            text = f"背景操控（adb）· 模擬器 {a.serial or a.serial_wanted} · 不用框選，模擬器縮到最小也能跑"
+            text = tr(f"背景操控（adb）· 模擬器 {a.serial or a.serial_wanted} · 不用框選，模擬器縮到最小也能跑",
+                      f"Background (ADB) · emulator {a.serial or a.serial_wanted} · no area needed, works minimized")
             if self.region_info.cget("text") != text:
                 self.region_info.config(text=text)
             return
@@ -585,13 +634,14 @@ class AssistApp(tk.Tk):
         if region is None and self.cfg.region:
             region = V.Region.from_dict(self.cfg.region)
         if region is None:
-            self.region_info.config(text="範圍：尚未框選")
+            self.region_info.config(text=tr("範圍：尚未框選", "Area: not selected"))
             return
         lock = ""
         if self.cfg.window_anchor:
-            lock = f" · 已鎖定視窗「{self.cfg.window_anchor['title']}」"
+            lock = tr(f" · 已鎖定視窗「{self.cfg.window_anchor['title']}」", f" · locked to window “{self.cfg.window_anchor['title']}”")
         self.region_info.config(
-            text=f"範圍 {region.width}×{region.height}　左上 ({region.left}, {region.top}){lock}")
+            text=tr(f"範圍 {region.width}×{region.height}　左上 ({region.left}, {region.top}){lock}",
+                    f"Area {region.width}×{region.height}  top-left ({region.left}, {region.top}){lock}"))
 
     def _draw_preview(self, image: Optional[np.ndarray], board: Optional[V.Board],
                       move: Optional[Tuple[int, int]]) -> None:
@@ -600,8 +650,10 @@ class AssistApp(tk.Tk):
         if image is None:
             self._photo = None
             c.create_text(PREVIEW_W // 2, PREVIEW_H // 2, fill=FG_DIM, font=(UI_FONT, 11), justify="center",
-                          text="程式看到的畫面會顯示在這裡\n（只有你框選的範圍）\n\n"
-                               "色點＝程式讀到的每顆寶石\n紅圈＝要點的來源管、綠圈＝目標管")
+                          text=tr("程式看到的畫面會顯示在這裡\n（只有你框選的範圍）\n\n"
+                                  "色點＝程式讀到的每顆寶石\n紅圈＝要點的來源管、綠圈＝目標管",
+                                  "What the program sees shows up here\n\n"
+                                  "Coloured dots = each gem it read\nRed ring = tube to take from, green ring = target"))
             return
         pil = R.draw_preview(image, board, move, self.engine.palette, PREVIEW_W, PREVIEW_H)
         self._photo = ImageTk.PhotoImage(pil)
@@ -667,20 +719,21 @@ class AssistApp(tk.Tk):
 
         if st.screen == "level" and st.kind in ("ok", "settling"):
             self.dot.config(fg=ACCENT if st.kind == "ok" else FG_DIM)
-            self.state_name.config(text=("關卡中" if st.kind == "ok" else "畫面變動中…"),
+            self.state_name.config(text=(tr("關卡中", "In a level") if st.kind == "ok" else tr("畫面變動中…", "Screen changing…")),
                                    fg=FG if st.kind == "ok" else FG_DIM)
             self.state_hint.config(text=st.message, fg=ACCENT if st.kind == "ok" and st.move else FG_DIM)
         else:
             text, color = {
-                "solved": ("這關完成了", ACCENT),
-                "overlay": ("獎勵畫面" if st.screen == "reward" else "結算畫面", ACCENT),
-                "settling": ("畫面變動中…", FG_DIM),
-                "stuck": ("找不到解", WARN),
-                "unknown": ("認不得這個畫面", WARN),
-                "waiting": ("等待中" if self.cfg.region else "尚未框選範圍", FG_DIM),
-                "stopped": ("已停止", WARN),
-                "error": ("出錯了", ERROR),
-            }.get(st.kind, ("等待中", FG_DIM))
+                "solved": (tr("這關完成了", "Level solved"), ACCENT),
+                "overlay": (tr("獎勵畫面", "Reward screen") if st.screen == "reward" else tr("結算畫面", "Result screen"), ACCENT),
+                "settling": (tr("畫面變動中…", "Screen changing…"), FG_DIM),
+                "stuck": (tr("找不到解", "No solution"), WARN),
+                "unknown": (tr("認不得這個畫面", "Unknown screen"), WARN),
+                "waiting": (tr("等待中", "Waiting") if self.cfg.region or self.engine.background
+                            else tr("尚未框選範圍", "No area selected"), FG_DIM),
+                "stopped": (tr("已停止", "Stopped"), WARN),
+                "error": (tr("出錯了", "Error"), ERROR),
+            }.get(st.kind, (tr("等待中", "Waiting"), FG_DIM))
             self.dot.config(fg=color)
             self.state_name.config(text=text, fg=color if st.kind != "waiting" else FG_DIM)
             self.state_hint.config(text=st.message if st.kind in ("solved", "overlay", "settling") else "",
@@ -694,8 +747,10 @@ class AssistApp(tk.Tk):
             color = {"error": ERROR, "stopped": WARN, "unknown": WARN, "stuck": WARN}.get(st.kind, FG_DIM)
             self.status.config(text=st.message if st.kind not in ("ok",) else "", fg=color)
         pal = self.engine.palette
-        self.footer.config(text=f"顏色 {len(pal.hues)} 種　擷取 {self.engine.grabber.backend}"
-                                f"　本關已走 {st.level_moves} 步")
+        self.footer.config(text=tr(f"顏色 {len(pal.hues)} 種　擷取 {self.engine.grabber.backend}"
+                                   f"　本關已走 {st.level_moves} 步",
+                                   f"{len(pal.hues)} colours  capture {self.engine.grabber.backend}"
+                                   f"  {st.level_moves} moves this level"))
 
     def flash(self, text: str, seconds: float = 4.0, color: str = ACCENT) -> None:
         self.status.config(text=text, fg=color)
@@ -704,14 +759,15 @@ class AssistApp(tk.Tk):
     def report_callback_exception(self, exc, val, tb) -> None:
         traceback.print_exception(exc, val, tb)     # 有 tee，會進 app_log.txt
         try:
-            self.flash(f"內部錯誤：{exc.__name__}: {val}", 20, ERROR)
+            self.flash(tr(f"內部錯誤：{exc.__name__}: {val}", f"Internal error: {exc.__name__}: {val}"), 20, ERROR)
         except Exception:
             pass
 
     # -- ① 框選 --
     def start_select(self) -> None:
         if self.engine.background:
-            self.flash("背景操控不用框選範圍（畫面直接從模擬器裡面抓）。要改回框選＋點滑鼠，按「操控」切換。", 10)
+            self.flash(tr("背景操控不用框選範圍（畫面直接從模擬器裡面抓）。要改回框選＋點滑鼠，按「操控」切換。",
+                          "Background mode doesn't need an area (it reads the screen straight from the emulator). For area + mouse, press “Mode”."), 10)
             return
         if self.overlay is not None:
             return
@@ -719,13 +775,13 @@ class AssistApp(tk.Tk):
         self._sync_auto_note()
         self.worker.pause()
         screen = V.Region(*C.virtual_screen())
-        self.flash("在桌面上拖曳，框出模擬器裡的遊戲畫面（Esc 取消）", 999)
+        self.flash(tr("在桌面上拖曳，框出模擬器裡的遊戲畫面（Esc 取消）", "Drag on the desktop around the game screen in the emulator (Esc = cancel)"), 999)
 
         def done(region: Optional[V.Region]) -> None:
             self.overlay = None
             if region is None:
                 self.worker.resume()
-                self.flash("已取消框選")
+                self.flash(tr("已取消框選", "Selection cancelled"))
                 return
             self.apply_region(region)
 
@@ -743,63 +799,75 @@ class AssistApp(tk.Tk):
         self.worker.resume()
         self._sync_region_info()
 
-        note = (f" 順便鎖定了視窗「{anchor['title']}」，搬動它不用重框（改變視窗大小要重框）。"
+        note = (tr(f" 順便鎖定了視窗「{anchor['title']}」，搬動它不用重框（改變視窗大小要重框）。",
+                   f" Also locked to the window “{anchor['title']}”: moving it is fine, resizing needs a new selection.")
                 if anchor else "")
-        head = f"範圍存好了（{region.width}×{region.height}）。"
+        head = tr(f"範圍存好了（{region.width}×{region.height}）。", f"Area saved ({region.width}×{region.height}). ")
         if self._overlaps_region():
-            self.flash(head + f"但右邊的面板蓋到這個範圍了。請把模擬器視窗縮小、擺到螢幕左邊"
-                              f"（右邊留約 {self.winfo_width()}px 給面板），再按一次「① 框選畫面範圍」重框。", 20, WARN)
+            self.flash(head + tr(f"但右邊的面板蓋到這個範圍了。請把模擬器視窗縮小、擺到螢幕左邊"
+                                 f"（右邊留約 {self.winfo_width()}px 給面板），再按一次「① 框選畫面範圍」重框。",
+                                 f"But this panel covers the area. Make the emulator smaller and move it to the left "
+                                 f"(leave about {self.winfo_width()} px on the right for the panel), then press “① Select area” again."), 20, WARN)
         else:
-            self.flash(head + "先別開自動，看預覽圖上的色點跟建議的這一步對不對。" + note, 12)
+            self.flash(head + tr("先別開自動，看預覽圖上的色點跟建議的這一步對不對。", "Before auto-play, check the dots and the suggested move in the preview.") + note, 12)
 
     # -- 自動操控 --
     def toggle_autoplay(self) -> None:
         if self.engine.autoplay:
             self.engine.stop_autoplay()
             self._sync_auto_note()
-            self.flash("自動操控已停止")
+            self.flash(tr("自動操控已停止", "Auto-play stopped"))
             return
         region, err = self.engine.tracker.current()
         if region is None:
-            self.flash(err or "請先框選畫面範圍", 8, WARN)
+            self.flash(err or tr("請先框選畫面範圍", "Select the game area first"), 8, WARN)
             return
         if self._overlaps_region():
             messagebox.showwarning(
-                "面板擋住畫面了",
-                "這個面板正蓋在遊戲畫面範圍上。\n\n點擊會點到面板自己，而且擷取到的畫面也會被面板汙染。\n\n"
-                "請把模擬器視窗縮小、擺到螢幕左邊（右邊留給面板），再重新框選範圍。", parent=self)
+                tr("面板擋住畫面了", "The panel is in the way"),
+                tr("這個面板正蓋在遊戲畫面範圍上。\n\n點擊會點到面板自己，而且擷取到的畫面也會被面板汙染。\n\n"
+                   "請把模擬器視窗縮小、擺到螢幕左邊（右邊留給面板），再重新框選範圍。",
+                   "This panel is covering the game area.\n\nClicks would hit the panel, and the captured image would include it.\n\n"
+                   "Make the emulator smaller, move it to the left (leave the right side for the panel), then select the area again."), parent=self)
             return
         lim = self.cfg.max_levels
-        cost = ("過關後會自動連闖，「下一關」每關花 1 顆鑽石"
-                + (f"（這次最多連闖 {lim} 關）" if lim else "（目前不設上限，直到鑽石用完或遇到認不得的畫面）") + "。")
+        cost = tr("過關後會自動連闖，「下一關」每關花 1 顆鑽石"
+                  + (f"（這次最多連闖 {lim} 關）" if lim else "（目前不設上限，直到鑽石用完或遇到認不得的畫面）") + "。",
+                  "After each level it goes straight on; each “Next level” costs 1 diamond"
+                  + (f" (this time at most {lim} levels)." if lim else " (no limit: until diamonds run out or an unknown screen shows up)."))
         if self.engine.background:
-            msg = (f"接下來程式會在背景透過 adb 自己操作模擬器（不會動到你的滑鼠，模擬器縮到最小也照跑）。\n\n{cost}\n\n"
-                   f"隨時要停止：\n　• 按 {self.cfg.panic_key}（在任何程式裡按都有效）\n　• 或再按一次「■ 停止自動」\n\n要開始嗎？")
+            msg = tr(f"接下來程式會在背景透過 adb 自己操作模擬器（不會動到你的滑鼠，模擬器縮到最小也照跑）。\n\n{cost}\n\n"
+                     f"隨時要停止：\n　• 按 {self.cfg.panic_key}（在任何程式裡按都有效）\n　• 或再按一次「■ 停止自動」\n\n要開始嗎？",
+                     f"The program will now play in the emulator through ADB in the background (your mouse stays free, works even minimized).\n\n{cost}\n\n"
+                     f"To stop any time:\n  • press {self.cfg.panic_key} (works in any program)\n  • or press “■ Stop auto” again\n\nStart?")
         else:
-            msg = (f"接下來程式會自己在框選的範圍內點擊滑鼠。\n\n{cost}\n\n"
-                   f"隨時要停止：\n　• 按 {self.cfg.panic_key}（不用切回面板也有效）\n　• 或再按一次「■ 停止自動」\n\n"
-                   f"開始前請確認模擬器視窗在最上層、沒有被其他視窗擋住。\n\n要開始嗎？")
-        if not messagebox.askyesno("開始自動操控", msg, parent=self):
+            msg = tr(f"接下來程式會自己在框選的範圍內點擊滑鼠。\n\n{cost}\n\n"
+                     f"隨時要停止：\n　• 按 {self.cfg.panic_key}（不用切回面板也有效）\n　• 或再按一次「■ 停止自動」\n\n"
+                     f"開始前請確認模擬器視窗在最上層、沒有被其他視窗擋住。\n\n要開始嗎？",
+                     f"The program will now click the mouse inside the selected area by itself.\n\n{cost}\n\n"
+                     f"To stop any time:\n  • press {self.cfg.panic_key} (works without switching to the panel)\n  • or press “■ Stop auto” again\n\n"
+                     f"Make sure the emulator window is on top and not covered.\n\nStart?")
+        if not messagebox.askyesno(tr("開始自動操控", "Start auto-play"), msg, parent=self):
             return
         self.engine.start_autoplay()
         self.worker.resume()
-        self.pause_btn.config(text="暫停")
+        self._sync_pause_btn()
         self._sync_auto_note()
-        self.flash(f"自動操控開始 —— 按 {self.cfg.panic_key} 可隨時停止", 6)
+        self.flash(tr(f"自動操控開始 —— 按 {self.cfg.panic_key} 可隨時停止", f"Auto-play started. Press {self.cfg.panic_key} to stop any time"), 6)
 
     # -- 暫停／關閉 --
     def toggle_pause(self) -> None:
         if self.worker.paused:
             self.worker.resume()
-            self.pause_btn.config(text="暫停")
-            self.flash("繼續偵測")
+            self._sync_pause_btn()
+            self.flash(tr("繼續偵測", "Watching again"))
         else:
             # 暫停時一併關掉自動操控，不然按「繼續」會冷不防又開始搶滑鼠
             self.engine.stop_autoplay()
             self._sync_auto_note()
             self.worker.pause()
-            self.pause_btn.config(text="繼續")
-            self.flash("已暫停（畫面不會再更新）", 999)
+            self._sync_pause_btn()
+            self.flash(tr("已暫停（畫面不會再更新）", "Paused (the preview won't update)"), 999)
 
     def _on_close(self) -> None:
         self.engine.stop_autoplay()

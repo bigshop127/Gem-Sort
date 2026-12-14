@@ -68,7 +68,7 @@ def main() -> int:
     check("視窗是隱藏狀態（測試模式）", app.state() == "withdrawn", app.state())
     check("預設自動操控是關的", app.engine.autoplay is False)
     check("背景偵測執行緒有在跑", app.worker.is_alive())
-    check("沒框範圍時標題是「尚未框選範圍」", app.state_name.cget("text") == "尚未框選範圍", app.state_name.cget("text"))
+    check("背景模式（預設）不用框選，開頭標題是「等待中」不是「尚未框選範圍」", app.state_name.cget("text") == "等待中", app.state_name.cget("text"))
 
     print("[2] 各種狀態的顯示")
     # 背景執行緒會不斷丟「等待中」進佇列，蓋掉測試餵進去的狀態 → 先暫停並清空佇列
@@ -160,9 +160,23 @@ def main() -> int:
     app._on_max_levels()
     check("0 ＝不限", app.cfg.max_levels == 0)
 
+    # 「要先框選」只有前景滑鼠模式才有（背景 adb 模式是預設，不用框選）
+    app.cfg.control_mode = "screen"
+    app.engine.apply_backend()
     app.toggle_autoplay()
     check("沒框範圍就不能開自動", app.engine.autoplay is False)
     check("並提示要先框選", "框選" in app.status.cget("text"), app.status.cget("text"))
+    app.cfg.control_mode = "adb"
+    app.engine.apply_backend()
+
+    print("[3b] 中／English 切換")
+    import i18n
+    app.toggle_lang()
+    check("切成英文：按鈕、標題換成英文", i18n.LANG == "en" and app.adb_btn.cget("text") == "Turn on ADB"
+          and app.title() == "Gem Sort Assistant" and app.lang_btn.cget("text") == "中文", app.adb_btn.cget("text"))
+    check("語言存進設定檔", E.Config.load().language == "en")
+    app.toggle_lang()
+    check("切回中文", i18n.LANG == "zh" and app.adb_btn.cget("text") == "開啟 ADB" and E.Config.load().language == "zh")
 
     print("[4] 關閉時背景執行緒收乾淨")
     worker = app.worker

@@ -16,6 +16,8 @@ import time
 from ctypes import wintypes
 from typing import Dict, Optional, Tuple
 
+from i18n import tr
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 
 ULONG_PTR = ctypes.c_ulonglong if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_ulong
@@ -99,8 +101,10 @@ def _send(*inputs: INPUT) -> None:
     if sent != len(inputs):
         err = ctypes.get_last_error()
         raise InputError(
-            f"SendInput 只送出 {sent}/{len(inputs)} 個事件（WinError {err}）。"
-            f"如果模擬器是用「以系統管理員身分執行」開的，這個輔助器也要用系統管理員身分開才送得進去。"
+            tr(f"SendInput 只送出 {sent}/{len(inputs)} 個事件（WinError {err}）。"
+               f"如果模擬器是用「以系統管理員身分執行」開的，這個輔助器也要用系統管理員身分開才送得進去。",
+               f"SendInput only sent {sent}/{len(inputs)} events (WinError {err}). "
+               f"If the emulator runs as administrator, run this assistant as administrator too.")
         )
 
 

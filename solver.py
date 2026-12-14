@@ -25,6 +25,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from i18n import tr
+
 GROUP = 4                 # 4 顆同色合成
 HIDDEN = "?"
 COVERED = "#"
@@ -80,16 +82,20 @@ def check_consistency(p: Puzzle) -> Consistency:
     need = sum(deficits.values())
     unknown = len(p.unknown_slots())
     if unknown < need:
-        return Consistency(False, f"顏色數量對不上：看不見的寶石只有 {unknown} 顆，但各色還缺 {need} 顆才湊得成 4 的倍數"
-                                  f"（{_fmt(deficits)}）——可能有顏色認錯了", deficits)
+        return Consistency(False, tr(f"顏色數量對不上：看不見的寶石只有 {unknown} 顆，但各色還缺 {need} 顆才湊得成 4 的倍數"
+                                     f"（{_fmt(deficits)}）——可能有顏色認錯了",
+                                     f"Colour counts don't add up: only {unknown} hidden gems, but the colours still need {need} to make groups of 4 "
+                                     f"({_fmt(deficits)}). A colour may be misread"), deficits)
     if (unknown - need) % GROUP:
-        return Consistency(False, f"顏色數量對不上：看不見的寶石 {unknown} 顆、缺額 {need} 顆，"
-                                  f"多出的 {unknown - need} 顆湊不成整組", deficits)
+        return Consistency(False, tr(f"顏色數量對不上：看不見的寶石 {unknown} 顆、缺額 {need} 顆，"
+                                     f"多出的 {unknown - need} 顆湊不成整組",
+                                     f"Colour counts don't add up: {unknown} hidden gems, {need} missing, "
+                                     f"the extra {unknown - need} can't form full groups"), deficits)
     return Consistency(True, "", deficits, (unknown - need) // GROUP)
 
 
 def _fmt(d: Dict[str, int]) -> str:
-    return "、".join(f"{c}缺{n}" for c, n in sorted(d.items())) or "無"
+    return tr("、", ", ").join(tr(f"{c}缺{n}", f"{c} −{n}") for c, n in sorted(d.items())) or tr("無", "none")
 
 
 # ---------------------------------------------------------------- 世界（看不見的寶石都指定了顏色）
@@ -440,7 +446,7 @@ def _plan_full(p: Puzzle, samples: int, max_nodes: int, time_limit: float, seed:
     if not cons.ok:
         return Plan(False, cons.message, unknown_count=len(p.unknown_slots())), None, None
     if p.is_solved():
-        return Plan(True, "所有寶石都已歸位", solved_already=True), None, None
+        return Plan(True, tr("所有寶石都已歸位", "All gems are sorted"), solved_already=True), None, None
     rng = random.Random(seed)
     fills = _fills(p, cons, samples, rng)
     has_jar = any(k == "jar" for k in p.kinds)
@@ -457,7 +463,7 @@ def _plan_full(p: Puzzle, samples: int, max_nodes: int, time_limit: float, seed:
             results.append((w, sol))
     total = len(fills)
     if not results:
-        return (Plan(False, "找不到解（所有可能的世界都走不通）——這關可能需要道具，或某條規則跟遊戲不同",
+        return (Plan(False, tr("找不到解（所有可能的世界都走不通）——這關可能需要道具，或某條規則跟遊戲不同", "No solution found (every guess is a dead end). This level may need an item, or a rule differs from the game"),
                      worlds_total=total, unknown_count=len(p.unknown_slots())), None, None)
     tally: Dict[Move, List[Tuple[World, Solution]]] = {}
     for w, sol in results:
@@ -571,7 +577,7 @@ class Planner:
     def plan(self, p: Puzzle, avoid: Sequence[Move] = ()) -> Plan:
         if p.is_solved():
             self.reset()
-            return Plan(True, "所有寶石都已歸位", solved_already=True)
+            return Plan(True, tr("所有寶石都已歸位", "All gems are sorted"), solved_already=True)
         if self._world is not None and self._sol is not None:
             for j in range(self._i, len(self._sol.states)):
                 if self._matches(p, self._sol.states[j]):

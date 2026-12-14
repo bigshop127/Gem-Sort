@@ -26,6 +26,7 @@ from typing import Callable, Dict, List, Optional, Set, Tuple
 import numpy as np
 
 import adb_io as A
+from i18n import tr
 import control as C
 import solver as S
 import vision as V
@@ -67,6 +68,7 @@ class Config:
     # screen＝原本的「框選範圍＋螢幕擷取＋點滑鼠」
     control_mode: str = "adb"
     adb_serial: str = A.DEFAULT_SERIAL     # BlueStacks「1」；連不上會自動改用開著 ADB 的那台
+    language: str = ""                     # 介面語言 zh／en（空白＝中文；面板右上可切換，i18n.py 啟動時讀）
     # 「現在是不是自動操控」刻意不存檔：每次啟動都要人工按一次才會動，不會一開就搶滑鼠。
 
     @classmethod
@@ -109,7 +111,8 @@ class RegionTracker:
 
     def current(self) -> Tuple[Optional[V.Region], Optional[str]]:
         if not self.cfg.region:
-            return None, "還沒框選畫面範圍。按「① 框選畫面範圍」，拖曳框出模擬器裡的遊戲畫面。"
+            return None, tr("還沒框選畫面範圍。按「① 框選畫面範圍」，拖曳框出模擬器裡的遊戲畫面。",
+                             "No game area selected yet. Press “① Select area” and drag a box around the game screen in the emulator.")
         base = V.Region.from_dict(self.cfg.region)
         anchor = self.cfg.window_anchor
         if not anchor:
@@ -118,13 +121,16 @@ class RegionTracker:
         hwnd = C.find_window(title)
         rect = C.window_rect(hwnd) if hwnd else None
         if rect is None or C.window_is_minimized(hwnd):
-            return None, f"找不到視窗「{title}」——可能被關掉或縮到最小了。還原視窗就會自動接回去。"
+            return None, tr(f"找不到視窗「{title}」——可能被關掉或縮到最小了。還原視窗就會自動接回去。",
+                             f"Can't find the window “{title}”. It may be closed or minimized; restore it and I'll pick it up again.")
         left, top, right, bottom = rect
         want_w, want_h = anchor.get("w"), anchor.get("h")
         if want_w and want_h and (abs((right - left) - want_w) > self.SIZE_TOLERANCE
                                   or abs((bottom - top) - want_h) > self.SIZE_TOLERANCE):
-            return None, (f"視窗「{title}」的大小變了（框選時 {want_w}×{want_h}，現在 "
-                          f"{right - left}×{bottom - top}），範圍對不上了。請按「① 框選畫面範圍」重框一次。")
+            return None, tr(f"視窗「{title}」的大小變了（框選時 {want_w}×{want_h}，現在 "
+                            f"{right - left}×{bottom - top}），範圍對不上了。請按「① 框選畫面範圍」重框一次。",
+                            f"The window “{title}” changed size ({want_w}×{want_h} when selected, now "
+                            f"{right - left}×{bottom - top}), so the area no longer fits. Press “① Select area” again.")
         return V.Region(left + anchor["dx"], top + anchor["dy"], base.width, base.height), None
 
     def blocker(self, x: int, y: int) -> Optional[str]:
@@ -134,12 +140,13 @@ class RegionTracker:
             return None
         pid = C.window_pid(hwnd)
         if pid == os.getpid():
-            return "輔助器自己的視窗"
+            return tr("輔助器自己的視窗", "The assistant's own window")
         anchor = self.cfg.window_anchor
         if anchor:
             game = C.find_window(anchor["title"])
             if game and pid != C.window_pid(game):
-                return f"別的程式的視窗「{C.window_title(hwnd) or '（無標題）'}」"
+                return tr(f"別的程式的視窗「{C.window_title(hwnd) or '（無標題）'}」",
+                          f"Another program's window “{C.window_title(hwnd) or '(untitled)'}”")
         return None
 
     @staticmethod
@@ -361,13 +368,13 @@ class Engine:
 
     @staticmethod
     def _dbg(path: Optional[str]) -> str:
-        return f"（畫面已存到 debug/{os.path.basename(path)}）" if path else ""
+        return tr(f"（畫面已存到 debug/{os.path.basename(path)}）", f" (screenshot saved to debug/{os.path.basename(path)})") if path else ""
 
     # ---- 主迴圈的一步 ----
     def step(self) -> Status:
         if self.autoplay and C.panic_pressed(self.cfg.panic_key):
             self.stop_autoplay()
-            return self._status("stopped", f"偵測到 {self.cfg.panic_key}，自動操控已停止。")
+            return self._status("stopped", tr(f"偵測到 {self.cfg.panic_key}，自動操控已停止。", f"{self.cfg.panic_key} pressed, auto-play stopped."))
 
         region, err = self.tracker.current()
         if region is None:
@@ -381,7 +388,7 @@ class Engine:
             img = self.grabber.grab(region)
         except (ValueError, OSError) as e:
             self.stop_autoplay()
-            return self._status("error", f"抓不到畫面：{e}")
+            return self._status("error", tr(f"抓不到畫面：{e}", f"Can't capture the screen: {e}"))
         self.last_image = img
 
         info = self._analyze(img, self.palette)
@@ -406,11 +413,15 @@ class Engine:
             path = self._dump(img, "unknown")
             return self._status(
                 "stopped",
-                f"連續 {self.cfg.unknown_timeout:.0f} 秒認不得畫面，自動操控已停止。"
-                f"可能是鑽石不夠的提示、活動彈窗或還沒見過的畫面——請手動處理"
-                + (f"（畫面已存到 {os.path.basename(path)}）" if path else "。"),
+                tr(f"連續 {self.cfg.unknown_timeout:.0f} 秒認不得畫面，自動操控已停止。"
+                   f"可能是鑽石不夠的提示、活動彈窗或還沒見過的畫面——請手動處理"
+                   + (f"（畫面已存到 {os.path.basename(path)}）" if path else "。"),
+                   f"Didn't recognize the screen for {self.cfg.unknown_timeout:.0f} s, auto-play stopped. "
+                   f"Maybe a not-enough-diamonds message, an event pop-up or a screen I haven't seen. Please handle it yourself"
+                   + (f" (screenshot saved to {os.path.basename(path)})." if path else ".")),
                 screen="unknown", image=img)
-        return self._status("unknown", "現在不是關卡也不是結算畫面（轉場中，或還沒見過的畫面）。",
+        return self._status("unknown", tr("現在不是關卡也不是結算畫面（轉場中，或還沒見過的畫面）。",
+                               "Not a level and not a result screen (a transition, or a screen I haven't seen)."),
                             screen="unknown", image=img)
 
     # -- 過關後的兩段畫面 --
@@ -424,9 +435,9 @@ class Engine:
             self._ov_label, self._ov_n = label, 1
         common = dict(screen=label, image=img)
         if self._ov_n < self.cfg.stable_reads:
-            return self._status("settling", "畫面變動中…", **common)
+            return self._status("settling", tr("畫面變動中…", "Screen changing…"), **common)
         if not self.autoplay:
-            return self._status("overlay", f"{info.detail}（自動操控關閉中，不會點）", **common)
+            return self._status("overlay", tr(f"{info.detail}（自動操控關閉中，不會點）", f"{info.detail} (auto-play is off, not tapping)"), **common)
         return self._act_overlay(label, info, region, img)
 
     def _act_overlay(self, label: str, info, region: V.Region, img: np.ndarray) -> Status:
@@ -445,15 +456,20 @@ class Engine:
                 self.stop_autoplay()
                 return self._status(
                     "stopped",
-                    f"在{'結算' if label == 'result' else '獎勵'}畫面連續點了 {self.cfg.overlay_max_retries + 1} 次"
-                    f"畫面都沒變化，已自動停止。請確認模擬器視窗在最上層、沒有被別的視窗擋住，"
-                    f"或鑽石不夠（「下一關」要 1 顆）。", screen=label, image=img)
+                    tr(f"在{'結算' if label == 'result' else '獎勵'}畫面連續點了 {self.cfg.overlay_max_retries + 1} 次"
+                       f"畫面都沒變化，已自動停止。請確認模擬器視窗在最上層、沒有被別的視窗擋住，"
+                       f"或鑽石不夠（「下一關」要 1 顆）。",
+                       f"Tapped the {'result' if label == 'result' else 'reward'} screen {self.cfg.overlay_max_retries + 1} times "
+                       f"and nothing changed, so I stopped. Check the emulator is on top and not covered, "
+                       f"or that you have enough diamonds (“Next level” costs 1)."), screen=label, image=img)
         else:
             self._ov_retry = 0
         if label == "result" and self.cfg.max_levels and self.levels_done >= self.cfg.max_levels                 and not self._ov_counted:
             self.stop_autoplay()
-            return self._status("stopped", f"已連闖 {self.levels_done} 關（上限 {self.cfg.max_levels}），停手。"
-                                           f"要繼續請再按一次「▶ 自動」。", screen=label, image=img)
+            return self._status("stopped", tr(f"已連闖 {self.levels_done} 關（上限 {self.cfg.max_levels}），停手。"
+                                              f"要繼續請再按一次「▶ 自動」。",
+                                              f"Cleared {self.levels_done} levels in a row (limit {self.cfg.max_levels}), stopping. "
+                                              f"Press “▶ Start auto” again to go on."), screen=label, image=img)
         x = region.left + int(round(info.target[0]))
         y = region.top + int(round(info.target[1]))
         if self.guard is not None:
@@ -468,15 +484,15 @@ class Engine:
             return self._status("error", str(e), screen=label, image=img)
         except OSError as e:
             self.stop_autoplay()
-            return self._status("error", f"送出點擊失敗：{e}", screen=label, image=img)
+            return self._status("error", tr(f"送出點擊失敗：{e}", f"Tap failed: {e}"), screen=label, image=img)
         self._ov_acted_at = self._now()
         self._ov_retry_label = label
         self._ov_n = 0
         if label == "result" and not self._ov_counted:
             self._ov_counted = True
             self.levels_done += 1
-        what = "「下一關」" if label == "result" else "空白處（繼續）"
-        return self._status("overlay", info.detail, screen=label, image=img, acted=f"過關畫面 → 點{what} ({x}, {y})")
+        what = tr("「下一關」", "“Next level”") if label == "result" else tr("空白處（繼續）", "an empty spot (continue)")
+        return self._status("overlay", info.detail, screen=label, image=img, acted=tr(f"過關畫面 → 點{what} ({x}, {y})", f"Level done → tap {what} ({x}, {y})"))
 
     # -- 關卡 --
     def _step_level(self, img: np.ndarray, info, region: V.Region) -> Status:
@@ -501,7 +517,7 @@ class Engine:
                 self._layout_cand, self._layout_cand_since = layout, now
             if now - self._layout_cand_since < self.cfg.layout_settle:
                 self._last_sig, self._same = None, 0
-                return self._status("settling", "管子排列跟剛才不一樣（動畫或光效？），等一下再看…", **common)
+                return self._status("settling", tr("管子排列跟剛才不一樣（動畫或光效？），等一下再看…", "The tube layout changed (animation or glow?), checking again shortly…"), **common)
             self._reset_level()          # 撐夠久了：真的換關
         else:
             self._layout_cand = None
@@ -509,9 +525,10 @@ class Engine:
 
         # ---- 盤面有疑點 ----
         if not board.ok:
-            msg = "；".join(board.problems[:3]) or "盤面有疑點"
+            msg = tr("；", "; ").join(board.problems[:3]) or tr("盤面有疑點", "something looks off on the board")
             return self._unreliable(img, now, common, "problem",
-                                    f"讀不準，等一下再看：{msg}", f"盤面持續讀不準（{msg}）")
+                                    tr(f"讀不準，等一下再看：{msg}", f"Can't read it reliably, checking again shortly: {msg}"),
+                                    tr(f"盤面持續讀不準（{msg}）", f"The board keeps reading badly ({msg})"))
 
         # ---- 穩定確認（連續幾次讀到同一個盤面才採信）----
         sig = board.signature()
@@ -520,7 +537,7 @@ class Engine:
         else:
             self._last_sig, self._same = sig, 1
         if self._same < self.cfg.stable_reads:
-            return self._status("settling", "畫面變動中…", **common)
+            return self._status("settling", tr("畫面變動中…", "Screen changing…"), **common)
 
         kinds = [t.kind for t in board.tubes]
         cells = [list(t.cells) for t in board.tubes]
@@ -533,8 +550,8 @@ class Engine:
         cons = S.check_consistency(pz)
         if not cons.ok:
             return self._unreliable(img, now, common, "inconsistent",
-                                    f"{cons.message}——可能被橫幅或光效蓋住，等一下再看",
-                                    f"顏色數量一直對不上（{cons.message}）")
+                                    tr(f"{cons.message}——可能被橫幅或光效蓋住，等一下再看", f"{cons.message}. Maybe covered by a banner or glow, checking again shortly"),
+                                    tr(f"顏色數量一直對不上（{cons.message}）", f"Colour counts keep not adding up ({cons.message})"))
 
         # ---- 寶石總數要守恆（動畫中途、被橫幅遮住都會讓數量對不上）----
         gems = sum(len(t.cells) for t in board.tubes)
@@ -544,8 +561,8 @@ class Engine:
             self._total_gems = gems
         elif gems != self._total_gems:
             return self._unreliable(img, now, common, "gemcount",
-                                    f"寶石數量對不上（應為 {self._total_gems}，讀到 {gems}），可能在動畫中…",
-                                    f"寶石總數一直對不上（應為 {self._total_gems}，讀到 {gems}）")
+                                    tr(f"寶石數量對不上（應為 {self._total_gems}，讀到 {gems}），可能在動畫中…", f"Gem count is off (should be {self._total_gems}, read {gems}), maybe mid-animation…"),
+                                    tr(f"寶石總數一直對不上（應為 {self._total_gems}，讀到 {gems}）", f"Gem count keeps being off (should be {self._total_gems}, read {gems})"))
         self._problem_since = None
 
         # ---- 驗收上一步 ----
@@ -556,7 +573,7 @@ class Engine:
 
         if pz.is_solved():
             self.palette.commit()
-            return self._status("solved", "這關的寶石都歸位了，等待過關畫面…", **common)
+            return self._status("solved", tr("這關的寶石都歸位了，等待過關畫面…", "All gems sorted, waiting for the level-complete screen…"), **common)
 
         plan = self._planner.plan(pz, avoid=tuple(self._banned))
         self.palette.commit()          # 盤面通過所有檢查、連續穩定 → 新顏色可以轉正
@@ -568,16 +585,16 @@ class Engine:
                 s, d = free.first
                 label = f"{board.tubes[s].label()} → {board.tubes[d].label()}"
                 if not self.autoplay:
-                    return self._status("stuck", f"{label} 是可以走的，但剛才點了都沒反應——遊戲沒接受這一步", plan=free, **common)
+                    return self._status("stuck", tr(f"{label} 是可以走的，但剛才點了都沒反應——遊戲沒接受這一步", f"{label} is a legal move, but the taps did nothing. The game didn't accept it"), plan=free, **common)
                 if self._ban_since is None:
                     self._ban_since = now
                 if now - self._ban_since < self.cfg.ban_cooldown:
                     self._last_sig, self._same = None, 0
-                    return self._status("settling", f"{label} 點了沒反應，等一下再試一次…", plan=free, **common)
+                    return self._status("settling", tr(f"{label} 點了沒反應，等一下再試一次…", f"{label} did nothing, trying again shortly…"), plan=free, **common)
                 self._banned.clear()           # 原諒那一步，重新來一輪（連續沒反應太多輪 _check_pending 會停手）
                 self._ban_since = None
                 self._last_sig, self._same = None, 0
-                return self._status("settling", f"再試一次：{label}", plan=free, **common)
+                return self._status("settling", tr(f"再試一次：{label}", f"Trying again: {label}"), plan=free, **common)
         if not plan.ok or plan.first is None:
             if self.autoplay:
                 # 看似無解不一定真的無解：合成的光效/動畫中途讀到的盤面常常是殘缺的（少一根管子、罐子還沒解鎖）。
@@ -586,10 +603,10 @@ class Engine:
                     self._nosol_since = now
                 if now - self._nosol_since <= self.cfg.problem_timeout:
                     self._last_sig, self._same = None, 0
-                    return self._status("settling", f"{plan.message}——先等等看是不是動畫中途的畫面…", plan=plan, **common)
+                    return self._status("settling", tr(f"{plan.message}——先等等看是不是動畫中途的畫面…", f"{plan.message}. Waiting in case it's a mid-animation frame…"), plan=plan, **common)
                 self.stop_autoplay()
                 path = self._dump(img, "nosolution")
-                return self._status("stuck", f"{plan.message}。自動操控已停止。"
+                return self._status("stuck", tr(f"{plan.message}。自動操控已停止。", f"{plan.message}. Auto-play stopped.")
                                     + self._dbg(path),
                                     plan=plan, **common)
             return self._status("stuck", plan.message, plan=plan, **common)
@@ -611,20 +628,22 @@ class Engine:
         if self.autoplay and now - self._problem_since > self.cfg.problem_timeout:
             self.stop_autoplay()
             path = self._dump(img, tag)
-            return self._status("stopped", f"{stop_msg}，自動操控已停止。" + self._dbg(path), **common)
+            return self._status("stopped", tr(f"{stop_msg}，自動操控已停止。", f"{stop_msg}. Auto-play stopped.") + self._dbg(path), **common)
         return self._status("settling", wait_msg, **common)
 
     def _plan_text(self, board: V.Board, plan: S.Plan) -> str:
         s, d = plan.first
-        txt = f"建議：{board.tubes[s].label()} → {board.tubes[d].label()}（預計還要 {len(plan.moves)} 步"
+        txt = tr(f"建議：{board.tubes[s].label()} → {board.tubes[d].label()}（預計還要 {len(plan.moves)} 步",
+                 f"Next: {board.tubes[s].label()} → {board.tubes[d].label()} ({len(plan.moves)} moves to go")
         if plan.unknown_count:
-            txt += f"；看不見 {plan.unknown_count} 顆，{plan.worlds_solved}/{plan.worlds_total} 種可能都解得出"
-        return txt + "）"
+            txt += tr(f"；看不見 {plan.unknown_count} 顆，{plan.worlds_solved}/{plan.worlds_total} 種可能都解得出",
+                      f"; {plan.unknown_count} hidden, solvable in {plan.worlds_solved}/{plan.worlds_total} guesses")
+        return txt + tr("）", ")")
 
     def _do_move(self, board: V.Board, cells, kinds, sig, move: S.Move, region: V.Region, common: dict,
                  attempts: int = 0) -> Status:
         if self._busy():
-            return self._status("ok", "你正按著滑鼠，先讓你操作完…", **common)
+            return self._status("ok", tr("你正按著滑鼠，先讓你操作完…", "You're holding the mouse button, waiting for you to finish…"), **common)
         s, d = move
         pts = []
         for idx in (s, d):
@@ -647,7 +666,7 @@ class Engine:
             return self._status("error", str(e), **common)
         except OSError as e:
             self.stop_autoplay()
-            return self._status("error", f"送出點擊失敗：{e}", **common)
+            return self._status("error", tr(f"送出點擊失敗：{e}", f"Tap failed: {e}"), **common)
         expected = predict_cells(cells, kinds, move, board.cap, self.cfg.partial)
         self._pending = _Pending(move=move, before_sig=board.content_signature(), expected=expected,
                                  expected_kinds=list(kinds),
@@ -655,7 +674,8 @@ class Engine:
         self._same = 0
         self._last_sig = None
         label = f"{board.tubes[s].label()} → {board.tubes[d].label()}"
-        return self._status("ok", f"已點：{label}", acted=f"{label}（點 {pts[0]} → {pts[1]}）", **common)
+        return self._status("ok", tr(f"已點：{label}", f"Tapped: {label}"),
+                            acted=tr(f"{label}（點 {pts[0]} → {pts[1]}）", f"{label} (tap {pts[0]} → {pts[1]})"), **common)
 
     def _check_pending(self, board: V.Board, cells, kinds, sig, now: float, region: V.Region,
                        img: np.ndarray) -> Optional[Status]:
@@ -664,10 +684,10 @@ class Engine:
         common = dict(screen="level", board=board, image=img)
         elapsed = now - p.t
         if elapsed < self.cfg.move_settle:
-            return self._status("settling", "等待搬移動畫…", **common)
+            return self._status("settling", tr("等待搬移動畫…", "Waiting for the move animation…"), **common)
         if board.content_signature() == p.before_sig:      # 只比內容：位置抖動不算「盤面變了」
             if elapsed < self.cfg.move_timeout:
-                return self._status("settling", "等待畫面更新…", **common)
+                return self._status("settling", tr("等待畫面更新…", "Waiting for the screen to update…"), **common)
             # 這一步沒生效
             if p.attempts < self.cfg.max_retries:
                 move = p.move
@@ -679,14 +699,19 @@ class Engine:
             self._pending = None
             self._consec_bans += 1
             s, d = p.move
-            note = f"{board.tubes[s].label()} → {board.tubes[d].label()} 點了 {p.attempts + 1} 次都沒反應，改走別的路"
+            note = tr(f"{board.tubes[s].label()} → {board.tubes[d].label()} 點了 {p.attempts + 1} 次都沒反應，改走別的路",
+                      f"{board.tubes[s].label()} → {board.tubes[d].label()} did nothing after {p.attempts + 1} tries, trying another way")
             if self._consec_bans >= 3:
                 self.stop_autoplay()
                 path = self._dump(img, "noeffect")
-                return self._status("stopped", f"{board.tubes[s].label()} → {board.tubes[d].label()} 這類步驟連續 "
-                                    f"{self._consec_bans} 輪點了遊戲都沒反應，自動操控已停止——"
-                                    f"請確認模擬器在最上層、沒被擋住；也可以手動點一次這一步，看遊戲接不接受"
-                                    f"（不接受＝遊戲有我不知道的規則）。" + self._dbg(path), **common)
+                return self._status("stopped", tr(f"{board.tubes[s].label()} → {board.tubes[d].label()} 這類步驟連續 "
+                                       f"{self._consec_bans} 輪點了遊戲都沒反應，自動操控已停止——"
+                                       f"請確認模擬器在最上層、沒被擋住；也可以手動點一次這一步，看遊戲接不接受"
+                                       f"（不接受＝遊戲有我不知道的規則）。",
+                                       f"Moves like {board.tubes[s].label()} → {board.tubes[d].label()} got no response "
+                                       f"for {self._consec_bans} rounds, auto-play stopped. "
+                                       f"Check the emulator is on top and not covered; you can also try this move by hand to see if the game takes it "
+                                       f"(if not, the game has a rule I don't know).") + self._dbg(path), **common)
             return self._status("settling", note, acted=note, **common)
         # 畫面變了：黑名單只針對「當時那個盤面」，盤面一變就作廢（同一步之後可能就合法了）
         self._pending = None
@@ -696,7 +721,7 @@ class Engine:
         self._level_moves += 1
         if p.expected is not None and compatible(cells, kinds, p.expected, p.expected_kinds):
             return None
-        note = "盤面變化跟預期不同（可能多顯現了寶石、或動畫中途），重新規劃"
+        note = tr("盤面變化跟預期不同（可能多顯現了寶石、或動畫中途），重新規劃", "The board changed differently than expected (a gem revealed, or mid-animation), re-planning")
         self._note = note
         return None
 
@@ -739,7 +764,7 @@ class Worker(threading.Thread):
                     status = self.engine.step()
                 except Exception as e:    # 背景執行緒炸掉就整個沒反應，一律轉成畫面上的訊息
                     self.engine.stop_autoplay()
-                    status = Status("error", f"內部錯誤：{type(e).__name__}: {e}")
+                    status = Status("error", tr(f"內部錯誤：{type(e).__name__}: {e}", f"Internal error: {type(e).__name__}: {e}"))
                 poll = self.engine.cfg.poll_ms
             self.out.put(status)
             time.sleep(max(0.05, poll / 1000.0))

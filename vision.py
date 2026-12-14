@@ -23,6 +23,8 @@ from typing import Dict, List, NamedTuple, Optional, Tuple
 import numpy as np
 from PIL import Image
 
+from i18n import tr
+
 
 # ---------------------------------------------------------------- 螢幕擷取（沿用永夜迷城那套）
 
@@ -70,7 +72,7 @@ class ScreenGrabber:
     def grab(self, region: Region) -> np.ndarray:
         """回傳 (H, W, 3) 的 uint8 RGB 陣列。"""
         if region.width <= 0 or region.height <= 0:
-            raise ValueError(f"擷取範圍不合法：{region}")
+            raise ValueError(tr(f"擷取範圍不合法：{region}", f"Invalid capture area: {region}"))
         if self._backend == "mss":
             with self._mss_factory() as sct:
                 raw = sct.grab(region.to_dict())
@@ -489,7 +491,7 @@ class TubeState:
     w: float = 0.0
 
     def label(self) -> str:
-        return f"第{self.row + 1}排第{self.col + 1}根"
+        return tr(f"第{self.row + 1}排第{self.col + 1}根", f"row {self.row + 1} tube {self.col + 1}")
 
 
 @dataclass
@@ -539,7 +541,7 @@ def layouts_match(a: tuple, b: tuple) -> bool:
 
 
 def _lab(t: Tube) -> str:
-    return f"第{t.row + 1}排第{t.col + 1}根"
+    return tr(f"第{t.row + 1}排第{t.col + 1}根", f"row {t.row + 1} tube {t.col + 1}")
 
 
 def build_board(img: np.ndarray, palette: Optional[Palette] = None,
@@ -571,7 +573,7 @@ def build_board(img: np.ndarray, palette: Optional[Palette] = None,
                 ended = True
                 continue
             if ended:
-                board.problems.append(f"{_lab(t)}：寶石中間有空隙（動畫中？）")
+                board.problems.append(tr(f"{_lab(t)}：寶石中間有空隙（動畫中？）", f"{_lab(t)}: gap between gems (animating?)"))
                 break
             if obs.kind == "hidden":
                 cells.append(HIDDEN)
@@ -579,16 +581,16 @@ def build_board(img: np.ndarray, palette: Optional[Palette] = None,
                 name, amb = palette.classify(obs.hue, frosted=(t.kind == "jar"))
                 board.ambiguous = board.ambiguous or amb
                 if amb:
-                    board.problems.append(f"{_lab(t)}第{k + 1}格顏色分不清（色相 {obs.hue:.0f}°）")
+                    board.problems.append(tr(f"{_lab(t)}第{k + 1}格顏色分不清（色相 {obs.hue:.0f}°）", f"{_lab(t)} slot {k + 1}: unclear colour (hue {obs.hue:.0f}°)"))
                 cells.append(name)
         kind = t.kind
         if sealed and not cells:
             kind = "sealed"
         elif sealed:
-            board.problems.append(f"{_lab(t)}：鎖球標記跟寶石同時出現")
+            board.problems.append(tr(f"{_lab(t)}：鎖球標記跟寶石同時出現", f"{_lab(t)}: lock mark and gems both showing"))
         # 問號寶石一定被別的寶石壓著；在最上面代表畫面被遮住／轉場中
         if cells and cells[-1] == HIDDEN:
-            board.problems.append(f"{_lab(t)}：最上面是問號寶石（畫面被遮住或轉場中）")
+            board.problems.append(tr(f"{_lab(t)}：最上面是問號寶石（畫面被遮住或轉場中）", f"{_lab(t)}: a ? gem on top (screen covered or in transition)"))
         px, py = t.click_point()
         board.tubes.append(TubeState(idx=i, row=t.row, col=t.col, kind=kind, cells=cells,
                                      px=px, py=py, w=t.w))
@@ -704,7 +706,7 @@ def analyze(img: np.ndarray, palette: Optional[Palette] = None) -> ScreenInfo:
         ih, iw = img.shape[:2]
         if btn["active"]:
             nxt = btn["yellows"][1]                       # 最右邊那顆黃鈕＝下一關
-            return ScreenInfo("result", target=(nxt.x, nxt.y), detail="結算畫面（點「下一關」）")
+            return ScreenInfo("result", target=(nxt.x, nxt.y), detail=tr("結算畫面（點「下一關」）", "Result screen (tap “Next level”)"))
         mid = btn["yellows"][0]
-        return ScreenInfo("reward", target=(mid.x, mid.y - 0.22 * ih), detail="獎勵畫面（點任意處繼續）")
-    return ScreenInfo("unknown", detail="不是關卡也不是結算畫面")
+        return ScreenInfo("reward", target=(mid.x, mid.y - 0.22 * ih), detail=tr("獎勵畫面（點任意處繼續）", "Reward screen (tap anywhere to continue)"))
+    return ScreenInfo("unknown", detail=tr("不是關卡也不是結算畫面", "Not a level or a result screen"))

@@ -160,7 +160,7 @@ def enable_adb(instance_key: Optional[str], log: Callable[[str], None] = print,
     """一鍵打開 ADB：關 BlueStacks → 改設定（有備份）→ 重開原本那個模擬器。回傳是否成功。"""
     try:
         from i18n import tr
-    except ImportError:                    # 沒有中英切換的專案（寶石排序）只用中文
+    except ImportError:                    # 沒有 i18n.py 的專案就只用中文
         def tr(zh: str, en: str) -> str:
             return zh
     if adb_enabled(path):

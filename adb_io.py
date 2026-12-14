@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image
 
 import vision as V
+from i18n import tr
 
 _CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0     # 不然每呼叫一次 adb 就閃一個黑色主控台視窗
 _DEVICE_LINE = re.compile(r"^(\S+)\s+(\w+)")
@@ -48,7 +49,8 @@ def find_adb() -> str:
     for c in cands:
         if c and "%" not in c and os.path.exists(c):
             return c
-    raise AdbError("找不到 adb.exe。請安裝 Android Platform-Tools，或確認 BlueStacks 有裝在預設位置。")
+    raise AdbError(tr("找不到 adb.exe。請安裝 Android Platform-Tools，或確認 BlueStacks 有裝在預設位置。",
+                      "Can't find adb.exe. Install Android Platform-Tools, or check BlueStacks is in its default folder."))
 
 
 def run(adb_path: str, *args: str, timeout: float = 10.0) -> subprocess.CompletedProcess:
@@ -56,9 +58,9 @@ def run(adb_path: str, *args: str, timeout: float = 10.0) -> subprocess.Complete
         return subprocess.run([adb_path, *args], capture_output=True, timeout=timeout,
                               creationflags=_CREATE_NO_WINDOW)
     except subprocess.TimeoutExpired as e:
-        raise AdbError(f"adb 沒回應（{timeout:.0f} 秒逾時）：{' '.join(args)}") from e
+        raise AdbError(tr(f"adb 沒回應（{timeout:.0f} 秒逾時）：{' '.join(args)}", f"adb didn't answer ({timeout:.0f} s timeout): {' '.join(args)}")) from e
     except OSError as e:
-        raise AdbError(f"執行 adb 失敗：{e}") from e
+        raise AdbError(tr(f"執行 adb 失敗：{e}", f"Running adb failed: {e}")) from e
 
 
 def list_devices(adb_path: str) -> List[Tuple[str, str]]:
@@ -108,12 +110,12 @@ def emulator_ports() -> List[int]:
 def decode_raw_screencap(data: bytes) -> np.ndarray:
     """`screencap`（不加 -p）的原始輸出：表頭 12 或 16 bytes（寬、高、格式[、色域]）＋RGBA。比 PNG 快很多（不用壓縮）。"""
     if len(data) < 12:
-        raise AdbError(f"screencap 回傳的資料太短（{len(data)} bytes）")
+        raise AdbError(tr(f"screencap 回傳的資料太短（{len(data)} bytes）", f"screencap returned too little data ({len(data)} bytes)"))
     w, h, fmt = (int(v) for v in np.frombuffer(data[:12], dtype="<u4"))
     body = w * h * 4
     header = len(data) - body
     if w <= 0 or h <= 0 or header not in (12, 16) or fmt not in (1, 2):
-        raise AdbError(f"看不懂 screencap 的格式（{w}x{h} 格式 {fmt}，{len(data)} bytes）")
+        raise AdbError(tr(f"看不懂 screencap 的格式（{w}x{h} 格式 {fmt}，{len(data)} bytes）", f"Unknown screencap format ({w}x{h} format {fmt}, {len(data)} bytes)"))
     px = np.frombuffer(data, dtype=np.uint8, count=body, offset=header).reshape(h, w, 4)
     return px[..., :3].copy()
 
@@ -163,8 +165,10 @@ class AdbBackend:
         host = self.serial_wanted.rsplit(":", 1)[0] if ":" in self.serial_wanted else "127.0.0.1"
         alive = [f"{host}:{p}" for p in emulator_ports() if try_connect(path, f"{host}:{p}")]
         if not alive:
-            raise AdbError(f"連不到模擬器 {self.serial_wanted}，也沒找到其他開著 ADB 的模擬器。"
-                           f"確認 BlueStacks 有開、設定 → 進階 → ADB 有打開。")
+            raise AdbError(tr(f"連不到模擬器 {self.serial_wanted}，也沒找到其他開著 ADB 的模擬器。"
+                              f"確認 BlueStacks 有開、設定 → 進階 → ADB 有打開。",
+                              f"Can't reach the emulator at {self.serial_wanted}, and no other emulator with ADB on was found. "
+                              f"Check BlueStacks is running and ADB is on (Settings → Advanced, or press “Turn on ADB”)."))
         pick = alive[0]
         if len(alive) > 1 and self._chooser is not None:
             pick = self._chooser(alive, lambda s: self._screencap_from(path, s)) or alive[0]
@@ -180,7 +184,8 @@ class AdbBackend:
     def _screencap_from(self, path: str, serial: str) -> np.ndarray:
         proc = self._run(path, "-s", serial, "exec-out", "screencap", timeout=8.0)
         if proc.returncode != 0 or not proc.stdout:
-            raise AdbError(f"screencap 失敗：{proc.stderr.decode('utf-8', 'replace').strip() or '沒有輸出'}")
+            raise AdbError(tr(f"screencap 失敗：{proc.stderr.decode('utf-8', 'replace').strip() or '沒有輸出'}",
+                                f"screencap failed: {proc.stderr.decode('utf-8', 'replace').strip() or 'no output'}"))
         return decode_raw_screencap(proc.stdout)
 
     def device_frame(self) -> np.ndarray:
@@ -215,7 +220,8 @@ class AdbBackend:
             proc = self._run(self._path(), "-s", serial, "shell", *args, timeout=timeout)
         if proc.returncode != 0:
             self.forget()
-            raise AdbError(f"adb {' '.join(args[:2])} 失敗：{proc.stderr.decode('utf-8', 'replace').strip()}")
+            raise AdbError(tr(f"adb {' '.join(args[:2])} 失敗：{proc.stderr.decode('utf-8', 'replace').strip()}",
+                             f"adb {' '.join(args[:2])} failed: {proc.stderr.decode('utf-8', 'replace').strip()}"))
 
     def click(self, x: int, y: int, hold: float = 0.06, restore_cursor: bool = True) -> None:
         dx, dy = self.to_device(x, y)

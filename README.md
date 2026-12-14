@@ -21,6 +21,8 @@ Source version for now (Python required): click the green **"Code" → "Download
 遊戲必須開在**同一台電腦**的 Android 模擬器裡。**目前只在 BlueStacks 5 上測試過**；雷電、MuMu 等其他模擬器沒有測試。
 **在手機上直接玩的話，輔助器看不到畫面。**
 
+面板右上角的「English」可以切成英文介面（會記住；再按「中文」切回來）。
+
 輔助器有兩種操控方式（面板最下面的「操控」按鈕切換）：
 - **背景 adb（預設）**：透過模擬器的 ADB 截圖和點擊，**不搶你的滑鼠**；模擬器被別的視窗蓋住、甚至縮到最小都照跑。需要先在 BlueStacks 打開 ADB（見下一段）。
   *背景模式是 2026-11-22 新加的，目前只做過離線測試（用真實盤面截圖模擬），還沒在真遊戲上實際跑過。*
@@ -100,16 +102,18 @@ it can also press "Next level" automatically and keep going.
 The game has to run in an Android emulator on the **same PC**. **Only tested on BlueStacks 5 so far**; LDPlayer, MuMu and others are untested.
 **If you play on your phone, the assistant cannot see the game.**
 
-There are two control modes (switch with the "操控" button at the bottom of the panel):
-- **Background ADB (default, "操控：背景 adb")**: screenshots and taps go through the emulator's ADB, so it **never touches your mouse**
+**First, switch the panel to English:** press the **“English”** button at the top-right of the panel. It remembers your choice (press “中文” to switch back).
+
+There are two control modes (switch with the **“Mode”** button at the bottom of the panel):
+- **Background ADB (default, “Mode: ADB”)**: screenshots and taps go through the emulator's ADB, so it **never touches your mouse**
   and keeps working when the emulator is covered or even minimised. Enable ADB in BlueStacks first (next section).
   *Background mode was added on 2026-11-22 and has only been tested offline (with real board screenshots) so far, not yet in the live game.*
-- **Foreground mouse ("操控：前景滑鼠")**: captures your PC screen and clicks with the mouse. Select the area with "① 框選畫面範圍" first, and keep the emulator window **visible and not covered**.
+- **Foreground mouse (“Mode: mouse”)**: captures your PC screen and clicks with the mouse. Select the area with “① Select area” first, and keep the emulator window **visible and not covered**.
 
 ### Enable ADB in BlueStacks (needed for background mode, once)
 Pick one:
 
-**Option A: press “開啟 ADB” (Turn on ADB) at the bottom of the panel (easiest)**
+**Option A: press “Turn on ADB” at the bottom of the panel (easiest)**
 - If ADB is already on, it just tells you.
 - Otherwise, if BlueStacks is running it asks first (**whatever is running in the emulator will be closed**), then it
   closes BlueStacks → sets `bst.enable_adb_access` to `"1"` in `C:\ProgramData\BlueStacks_nxt\bluestacks.conf` (backed up first as `bluestacks.conf.bak-<time>`) → starts the emulator again.
@@ -136,39 +140,39 @@ No separate adb install is needed: the assistant uses the `HD-Adb.exe` that come
    (numpy, pillow, mss) automatically, which takes a moment.
 3. The assistant's panel docks on the **right** side of the screen; keep the emulator on the **left**.
 
-### The interface is in Chinese
-The panel is currently Chinese only. Here is what the buttons mean:
+### English interface
+The panel opens in Chinese the first time. Press **“English”** at its top-right to switch; it remembers the choice.
+The buttons, in case you need them before switching:
 
-| On screen | Meaning |
-|---|---|
-| 操控：背景 adb / 操控：前景滑鼠 | Control mode: background ADB / foreground mouse (click to switch) |
-| 開啟 ADB | Turn on ADB in BlueStacks (see “Enable ADB” above) |
-| ① 框選畫面範圍 | Select the game area (foreground mode only) |
-| ▶ 開始自動 / ■ 停止自動 | Start / stop auto-play |
-| 暫停 / 繼續 | Pause / resume |
-| 連闖上限 | Max levels in a row (`0` = unlimited) |
-| 最近動作 | Recent actions log |
-| 尚未框選範圍 | No game area selected yet |
+| Chinese | English | Meaning |
+|---|---|---|
+| English / 中文 | | Switch the interface language |
+| 操控：背景 adb / 操控：前景滑鼠 | Mode: ADB / Mode: mouse | Control mode: background ADB / foreground mouse (click to switch) |
+| 開啟 ADB | Turn on ADB | Turn on ADB in BlueStacks (see “Enable ADB” above) |
+| ① 框選畫面範圍 | ① Select area | Select the game area (foreground mode only) |
+| ▶ 開始自動 / ■ 停止自動 | ▶ Start auto / ■ Stop auto | Start / stop auto-play |
+| 暫停 / 繼續 | Pause / Resume | Pause / resume |
+| 連闖上限 | Level limit | Max levels in a row (`0` = unlimited) |
 
 ### How to use
 Open the emulator and go into a level first, then:
 
 1. **Background ADB mode (default) needs no area selection** — go to step 2.
-   In **foreground mouse** mode, click "① 框選畫面範圍" (select area): the screen dims — drag a box around the whole gem board
+   In **foreground mouse** mode, click “① Select area”: the screen dims — drag a box around the whole gem board
    (a bit of extra margin is fine). The assistant remembers which emulator window it is, so **moving the window is
    fine**, but **after resizing the window you must select again**.
 2. **Don't turn on auto-play yet — check the preview**: the panel shows what the program sees. The **coloured dot**
    on each gem is the colour it read; the **red circle** is the tube to pick from and the **green circle** is the
    tube to drop into. Make sure the dots match the gems in the game.
-3. **Click "▶ 開始自動"** (start auto-play) and answer **"是" (Yes)** in the confirmation box: it then clicks step by step. After a level it dismisses the reward screen and
+3. **Click “▶ Start auto”** and answer **Yes** in the confirmation box: it then clicks step by step. After a level it dismisses the reward screen and
    presses "Next level".
 4. **Press `F8` at any time for an emergency stop** (no need to switch to the panel). You can also use
-   "暫停 / 繼續" (pause / resume) or "■ 停止自動" (stop auto-play).
+   “Pause / Resume” or “■ Stop auto”.
 
 Auto-play is always **off** when the app starts, so it never grabs your mouse unexpectedly.
 
 ### Max levels in a row (diamond spending)
-Each "Next level" in the game costs **1 diamond**. Set "連闖上限" to `0` for no limit, or to a number — e.g. `5`
+Each "Next level" in the game costs **1 diamond**. Set “Level limit” to `0` for no limit, or to a number — e.g. `5`
 stops after 5 levels and waits for you.
 
 ### What it never does
@@ -177,12 +181,12 @@ stops after 5 levels and waits for you.
   window, it **stops and explains why on the panel** instead of clicking blindly.
 
 ### FAQ
-- **"顏色數量對不上" (colour counts don't add up)**: a gem colour was misread, usually because the area was selected
+- **“Colour counts don't add up”**: a gem colour was misread, usually because the area was selected
   during a transition. Select the area again. If it keeps happening, open `palette.json` in the same folder and
   delete any unknown colour entry named like `h123`.
-- **"別的程式的視窗……蓋在遊戲畫面上，自動操控已停止" (another window is covering the game, auto-play stopped)**: move or
-  minimise whatever window is in front of the emulator (browser, full-screen game, …), then click "▶ 開始自動" again.
-- **Stops recognising after you resized the emulator**: click "① 框選畫面範圍" again.
+- **“Another program's window … is covering the game screen, auto-play stopped”**: move or
+  minimise whatever window is in front of the emulator (browser, full-screen game, …), then click “▶ Start auto” again.
+- **Stops recognising after you resized the emulator**: click “① Select area” again.
 - **Note**: in **foreground mouse** mode the assistant **really moves your mouse and clicks**, so don't use the PC for
   anything else at the same time. Background ADB mode never touches the mouse.
 - **Background mode can't connect to the emulator**: make sure BlueStacks is running and ADB is enabled (steps above).
