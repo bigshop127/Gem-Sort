@@ -27,11 +27,20 @@ Source version for now (Python required): click the green **"Code" → "Download
 - **前景滑鼠**：截取電腦螢幕、用滑鼠點。要先「① 框選畫面範圍」，模擬器視窗要**看得到、不能被擋住**。
 
 ### 在 BlueStacks 打開 ADB（背景模式需要，只要做一次）
+兩種方法擇一：
+
+**方法 A：按面板最下面的「開啟 ADB」（最簡單）**
+- 已經是開的會直接告訴你。
+- 還沒開的話：BlueStacks 開著時會先問你（**模擬器裡正在玩的東西會被關掉**），確定後輔助器會
+  關閉 BlueStacks → 把 `C:\ProgramData\BlueStacks_nxt\bluestacks.conf` 裡的 `bst.enable_adb_access` 改成 `"1"`（改之前自動備份成 `bluestacks.conf.bak-時間`）→ 重新開啟模擬器。
+- 只改那一行，其他設定都不動；想還原就在 BlueStacks 關著時把備份檔改回 `bluestacks.conf`。
+
+**方法 B：自己在 BlueStacks 裡開**
 1. 打開 BlueStacks，點右側工具列的**齒輪「設定」**。
 2. 左邊選 **「進階」**。
 3. 打開 **「Android 偵錯橋（ADB）」** 開關。下面會顯示位址，例如 `127.0.0.1:5555`。
 4. 按 **「儲存變更」**，照提示重新啟動 BlueStacks。
-5. 用多開管理器開好幾個 BlueStacks 時，每個實例都有自己的位址（`5555`、`5565`…），**要玩的那個實例**要各自打開。
+5. ADB 開關是**所有多開共用**的（打開一次，每個實例都有）；每個實例有自己的位址（「1」＝`5555`、「2」＝`5565`…），輔助器預設連 `127.0.0.1:5555`。
 
 不用另外安裝 adb：輔助器會自動使用 BlueStacks 附的 `HD-Adb.exe`。預設連 `127.0.0.1:5555`，連不上時會自動找開著 ADB 的那一台。
 
@@ -98,11 +107,20 @@ There are two control modes (switch with the "操控" button at the bottom of th
 - **Foreground mouse ("操控：前景滑鼠")**: captures your PC screen and clicks with the mouse. Select the area with "① 框選畫面範圍" first, and keep the emulator window **visible and not covered**.
 
 ### Enable ADB in BlueStacks (needed for background mode, once)
+Pick one:
+
+**Option A: press “開啟 ADB” (Turn on ADB) at the bottom of the panel (easiest)**
+- If ADB is already on, it just tells you.
+- Otherwise, if BlueStacks is running it asks first (**whatever is running in the emulator will be closed**), then it
+  closes BlueStacks → sets `bst.enable_adb_access` to `"1"` in `C:\ProgramData\BlueStacks_nxt\bluestacks.conf` (backed up first as `bluestacks.conf.bak-<time>`) → starts the emulator again.
+- Only that one line changes. To undo, close BlueStacks and rename the backup back to `bluestacks.conf`.
+
+**Option B: turn it on in BlueStacks yourself**
 1. Open BlueStacks and click the **gear icon (Settings)** on the right-hand toolbar.
 2. Choose **Advanced** on the left.
 3. Turn on **Android Debug Bridge (ADB)**. An address is shown below it, e.g. `127.0.0.1:5555`.
 4. Click **Save changes** and restart BlueStacks when asked.
-5. If you run several BlueStacks instances (Multi-Instance Manager), each has its own address (`5555`, `5565`, …). Turn ADB on in **the instance you play in**.
+5. The ADB switch is **shared by all instances** (turn it on once). Each instance has its own address (“1” = `5555`, “2” = `5565`, …); the assistant connects to `127.0.0.1:5555` by default.
 
 No separate adb install is needed: the assistant uses the `HD-Adb.exe` that comes with BlueStacks. It connects to `127.0.0.1:5555` by default and falls back to whichever emulator has ADB running.
 
@@ -124,6 +142,7 @@ The panel is currently Chinese only. Here is what the buttons mean:
 | On screen | Meaning |
 |---|---|
 | 操控：背景 adb / 操控：前景滑鼠 | Control mode: background ADB / foreground mouse (click to switch) |
+| 開啟 ADB | Turn on ADB in BlueStacks (see “Enable ADB” above) |
 | ① 框選畫面範圍 | Select the game area (foreground mode only) |
 | ▶ 開始自動 / ■ 停止自動 | Start / stop auto-play |
 | 暫停 / 繼續 | Pause / resume |

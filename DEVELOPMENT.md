@@ -100,6 +100,7 @@
     python test_solver.py    # 規則、使用者實際玩的 15 步、2-1 多種真相端到端
     python test_engine.py    # 模擬遊戲＋假時鐘：連闖、點擊被吃掉、停手條件、真實截圖的點擊座標
     python test_app.py       # 面板（視窗建立後隱藏）
+    python test_bluestacks.py  # 一鍵開啟 ADB：讀／改 bluestacks.conf（暫存假檔，不會真的關模擬器）
 
 資料夾用環境變數 `GEMSORT_DATA_DIR` 導到暫存夾——測試不能碰使用者真正的 config/palette。
 
@@ -141,3 +142,10 @@
 `guard`／`busy` 不作用（不看桌面、不管使用者的滑鼠）。面板最下面「操控」按鈕切換。
 驗證：`test_adb.py`（假 adb：真實盤面截圖放大成 1280×720 當模擬器畫面 → 辨識、規劃跟前景模式一樣，兩下點擊換算後跟前景模式點的位置差 ≤ 1px）。
 **還沒在真遊戲上跑過背景模式。**
+
+## 一鍵開啟 ADB（2026-12-14）
+面板最下面「開啟 ADB」：`bluestacks.py`（跟 Stephen Curry Assistant 共用同一份）。BlueStacks 的「設定 → 進階 → Android 偵錯橋（ADB）」
+其實就是 `C:\ProgramData\BlueStacks_nxt\bluestacks.conf` 的 `bst.enable_adb_access="1"`，**所有多開共用**一個開關；BlueStacks 開著時會在關閉時把設定寫回去，
+所以流程是：問使用者 → 關 BlueStacks（先正常關、10 秒後強制）→ 用位元組改那一行（先備份 `.bak-時間`）→ 重開設定的那個實例（`HD-Player.exe --instance <key>`）。
+設定檔權限是 Everyone 完全控制，不用系統管理員。改設定檔有離線測試（`test_bluestacks.py`）；關／重開 BlueStacks 那段沒有實機跑過。
+

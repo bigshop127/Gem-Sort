@@ -431,6 +431,7 @@ class AssistApp(tk.Tk):
         bar.pack(fill="x", padx=12, pady=12)
         self.mode_btn = tk.Button(bar, text="", command=self.toggle_mode, **btn_style())
         self.mode_btn.pack(side="left", padx=2)
+        tk.Button(bar, text="開啟 ADB", command=self.enable_adb, **btn_style()).pack(side="left", padx=2)
         tk.Button(bar, text="① 框選畫面範圍", command=self.start_select, **btn_style()).pack(side="left", padx=2)
         self.pause_btn = tk.Button(bar, text="暫停", command=self.toggle_pause, **btn_style())
         self.pause_btn.pack(side="left", padx=2)
@@ -497,6 +498,58 @@ class AssistApp(tk.Tk):
                 self.cfg.max_levels = n
                 self.cfg.save()
             self.flash("連闖不設上限" if n == 0 else f"連闖上限 {n} 關（到了會停手等你）", 5)
+
+    def enable_adb(self) -> None:
+        """一鍵打開 BlueStacks 的 ADB（背景模式需要）：關 BlueStacks → 改設定檔一行（先備份）→ 重開原本的模擬器。"""
+        import bluestacks
+        on = bluestacks.adb_enabled()
+        if on is None:
+            messagebox.showinfo("開啟 ADB", "找不到 BlueStacks 5 的設定檔。\n\n請在模擬器的「設定 → 進階」手動打開「Android 偵錯橋（ADB）」。",
+                                parent=self)
+            return
+        if on:
+            self.flash("BlueStacks 的 ADB 已經是開的，背景模式可以直接用。", 6)
+            return
+        if getattr(self, "_adb_job", None):
+            return
+        if bluestacks.running() and not messagebox.askyesno(
+                "開啟 ADB",
+                "要打開 ADB，必須先把 BlueStacks（所有多開視窗）關掉，改好設定再重新開啟。\n\n"
+                "模擬器裡正在玩的東西會被關掉。要繼續嗎？", parent=self):
+            return
+        with self.lock:
+            self.engine.stop_autoplay()
+        wanted = self.cfg.adb_serial
+        try:
+            inst = next((i for i in bluestacks.instances() if i.serial == wanted), None)
+        except (OSError, ValueError):
+            inst = None
+        msgs: "queue.Queue[str]" = queue.Queue()
+
+        def job() -> None:
+            try:
+                ok = bluestacks.enable_adb(inst.key if inst else None, log=msgs.put)
+            except Exception as e:  # noqa: BLE001 — 什麼錯都要讓使用者看到
+                msgs.put(f"開啟 ADB 失敗：{e}")
+                ok = False
+            msgs.put("完成：等模擬器開好、進到遊戲後就能用背景模式。" if ok else "沒有完成，請改用手動方式（見說明）。")
+            msgs.put("")                       # 結束記號
+
+        def poll() -> None:
+            try:
+                while True:
+                    m = msgs.get_nowait()
+                    if m == "":
+                        self._adb_job = None
+                        return
+                    self.flash(m, 10)
+            except queue.Empty:
+                pass
+            self.after(200, poll)
+
+        self._adb_job = threading.Thread(target=job, daemon=True)
+        self._adb_job.start()
+        self.after(200, poll)
 
     def _sync_mode_btn(self) -> None:
         text = "操控：背景 adb" if self.engine.background else "操控：前景滑鼠"
