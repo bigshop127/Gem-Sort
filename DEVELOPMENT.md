@@ -85,6 +85,7 @@
 | `engine.py` | 範圍追蹤、設定、主迴圈、驗收、連闖 |
 | `vision.py` | 擷取、管子偵測、格子讀取、色盤、過關畫面 |
 | `solver.py` | 規則、搜尋、世界抽樣、`Planner` |
+| `updater.py` | 面板「檢查更新」（git clone／Download ZIP／exe 自動判斷，下載安裝後重開）；**五個遊戲輔助器共用同一份**，正本在 Stephen-Curry-Assistant，改了要同步；測試 `test_updater.py` |
 | `render.py` | 預覽圖繪製（只用 PIL，可存成 PNG 檢查） |
 | `control.py` | SendInput 點擊、視窗查詢（從永夜迷城移植，已在真 BlueStacks 驗證） |
 | `simgame.py` | 遊戲模擬器（測試用） |

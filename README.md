@@ -75,6 +75,12 @@ Source version for now (Python required): click the green **"Code" → "Download
 遊戲裡每按一次「下一關」會花 **1 顆鑽石**。「連闖上限」填 `0` 代表不限；
 想控制花費就填數字，例如填 `5` 就是闖 5 關後停下來等你。
 
+### 更新
+按面板上的 **「檢查更新」**：有新版會列出更新內容，按「是」就自動下載、安裝並重新開啟。你的設定（`config.json`）和紀錄都會保留；被換掉的舊檔會先備份到 `backup\` 資料夾。輔助器執行中不能更新，要先停止。
+- 用 `git clone` 下載的：用 git 更新到 GitHub 最新版（本機改過程式檔就不會自動更新，會告訴你原因）
+- 用 **Download ZIP** 下載的：GitHub 上版本號比較新時，下載最新的原始碼蓋過去
+- 需要網路連到 GitHub。
+
 ### 它不會做的事
 - **不使用任何道具**（撤銷、重置關卡、一鍵通關、解鎖空匣）。
 - 遇到看不懂的畫面、找不到解、點擊位置被別的視窗擋住時，會**停手並在面板上寫原因**，不會亂點。
@@ -174,6 +180,12 @@ Auto-play is always **off** when the app starts, so it never grabs your mouse un
 ### Max levels in a row (diamond spending)
 Each "Next level" in the game costs **1 diamond**. Set “Level limit” to `0` for no limit, or to a number — e.g. `5`
 stops after 5 levels and waits for you.
+
+### Updating
+Press **“Check for updates”** on the panel. If there is a new version it shows what's new; answer Yes and it downloads, installs and restarts by itself. Your settings (`config.json`) and logs are kept; any file it replaces is backed up to `backup\` first. Stop the assistant before updating.
+- Downloaded with `git clone`: updates with git to the latest GitHub version (if you changed program files it won't, and tells you why)
+- Downloaded with **Download ZIP**: when GitHub has a newer version number, it downloads the latest source over it
+- Needs an internet connection to GitHub.
 
 ### What it never does
 - It **never uses items** (undo, restart level, auto-complete, unlock slot).

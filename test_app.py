@@ -173,7 +173,8 @@ def main() -> int:
     import i18n
     app.toggle_lang()
     check("切成英文：按鈕、標題換成英文", i18n.LANG == "en" and app.adb_btn.cget("text") == "Turn on ADB"
-          and app.title() == "Gem Sort Assistant" and app.lang_btn.cget("text") == "中文", app.adb_btn.cget("text"))
+          and app.title().startswith("Gem Sort Assistant v") and app.update_btn.cget("text") == "Update"
+          and app.lang_btn.cget("text") == "中文", app.adb_btn.cget("text"))
     check("語言存進設定檔", E.Config.load().language == "en")
     app.toggle_lang()
     check("切回中文", i18n.LANG == "zh" and app.adb_btn.cget("text") == "開啟 ADB" and E.Config.load().language == "zh")

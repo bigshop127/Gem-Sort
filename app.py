@@ -57,6 +57,7 @@ from tkinter import messagebox  # noqa: E402
 
 import control as C  # noqa: E402
 import i18n  # noqa: E402
+import updater  # noqa: E402
 from i18n import tr  # noqa: E402
 import engine as E  # noqa: E402
 import render as R  # noqa: E402
@@ -64,6 +65,7 @@ import vision as V  # noqa: E402
 
 # ---------------------------------------------------------------- 外觀（跟前兩個輔助器同一套）
 
+VERSION = "1.1.0"
 UI_FONT = "Microsoft JhengHei UI"
 BG = "#1c1f24"
 BG_PANEL = "#262a31"
@@ -284,7 +286,7 @@ class AssistApp(tk.Tk):
         gc.disable()
         self._next_gc = time.monotonic() + GC_EVERY
 
-        self.title(tr("寶石排序輔助器", "Gem Sort Assistant"))
+        self.title(tr("寶石排序輔助器", "Gem Sort Assistant") + f" v{VERSION}")
         self.configure(bg=BG)
         if not HEADLESS:
             self.attributes("-topmost", True)
@@ -385,6 +387,14 @@ class AssistApp(tk.Tk):
         self.lang_btn = tk.Button(head, text="", command=self.toggle_lang,
                                   **dict(btn_style(), font=(UI_FONT, 9), padx=8, pady=2))
         self.lang_btn.pack(side="right")
+        self.update_btn = tk.Button(head, text="", command=lambda: self.updater.start(),
+                                    **dict(btn_style(), font=(UI_FONT, 9), padx=8, pady=2))
+        self.update_btn.pack(side="right", padx=(0, 4))
+        self.updater = updater.UpdateUI(
+            self, updater.Config(repo="bigshop127/Gem-Sort", version=VERSION, program_dir=updater.program_dir(__file__),
+                                 lang=lambda: i18n.LANG, keep=("config.json", "palette.json")),
+            is_busy=lambda: self.engine.autoplay, quit_app=self._on_close, log=self._push_log, button=self.update_btn)
+        updater.cleanup_old(updater.program_dir(__file__))
         self.state_hint = tk.Label(self, text="", bg=BG, fg=FG_DIM, font=(UI_FONT, 10), anchor="w",
                                    wraplength=PREVIEW_W, justify="left")
         self.state_hint.pack(fill="x", padx=16, pady=(0, 6))
@@ -455,8 +465,9 @@ class AssistApp(tk.Tk):
 
     def _apply_texts(self) -> None:
         """把面板上固定的字換成目前的語言（啟動時、切換語言時）。會變的字由各 _sync_* 處理。"""
-        self.title(tr("寶石排序輔助器", "Gem Sort Assistant"))
+        self.title(tr("寶石排序輔助器", "Gem Sort Assistant") + f" v{VERSION}")
         self.lang_btn.config(text="English" if i18n.LANG == "zh" else "中文")
+        self.update_btn.config(text=tr("檢查更新", "Update"))
         self.lim_lbl.config(text=tr("連闖上限", "Level limit"))
         self.lim_unit.config(text=tr("關（0＝不限；「下一關」每關花 1 顆鑽石）", "(0 = no limit; each “Next level” costs 1 diamond)"))
         self.recent_lbl.config(text=tr("最近動作", "Recent actions"))
