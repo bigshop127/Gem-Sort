@@ -65,7 +65,7 @@ import vision as V  # noqa: E402
 
 # ---------------------------------------------------------------- 外觀（跟前兩個輔助器同一套）
 
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 UI_FONT = "Microsoft JhengHei UI"
 BG = "#1c1f24"
 BG_PANEL = "#262a31"
@@ -552,39 +552,37 @@ class AssistApp(tk.Tk):
                        else tr(f"連闖上限 {n} 關（到了會停手等你）", f"Level limit {n} (it stops and waits for you there)"), 5)
 
     def enable_adb(self) -> None:
-        """一鍵打開 BlueStacks 的 ADB（背景模式需要）：關 BlueStacks → 改設定檔一行（先備份）→ 重開原本的模擬器。"""
-        import bluestacks
-        on = bluestacks.adb_enabled()
-        if on is None:
+        """一鍵打開模擬器（BlueStacks／雷電）的 ADB（背景模式需要）：關模擬器 → 改設定檔（先備份）→ 重開。"""
+        import emulators
+        emu = emulators.pick(self.cfg.adb_serial)
+        on = emulators.adb_enabled(emu)
+        if emu is None or on is None:
             messagebox.showinfo(tr("開啟 ADB", "Turn on ADB"),
-                                tr("找不到 BlueStacks 5 的設定檔。\n\n請在模擬器的「設定 → 進階」手動打開「Android 偵錯橋（ADB）」。",
-                                   "Can't find the BlueStacks 5 settings file.\n\nTurn on “Android Debug Bridge (ADB)” yourself in the emulator under Settings → Advanced."),
+                                emulators.adb_status_text(emu) + "\n\n" + emulators.manual_hint(emu.kind if emu else None),
                                 parent=self)
             return
         if on:
-            self.flash(tr("BlueStacks 的 ADB 已經是開的，背景模式可以直接用。", "BlueStacks ADB is already on. Background mode is ready."), 6)
+            self.flash(tr(f"{emu.label} 的 ADB 已經是開的，背景模式可以直接用。",
+                          f"ADB is already on for {emu.label}. Background mode is ready."), 6)
             return
         if getattr(self, "_adb_job", None):
             return
-        if bluestacks.running() and not messagebox.askyesno(
-                tr("開啟 ADB", "Turn on ADB"),
-                tr("要打開 ADB，必須先把 BlueStacks（所有多開視窗）關掉，改好設定再重新開啟。\n\n"
-                   "模擬器裡正在玩的東西會被關掉。要繼續嗎？",
-                   "To turn on ADB, BlueStacks (all its windows) has to close, then it starts again with the new setting.\n\n"
-                   "Whatever is running in the emulator will be closed. Continue?"), parent=self):
+        if emulators.needs_close(emu) and not messagebox.askyesno(
+                tr("開啟 ADB", "Turn on ADB"), emulators.close_warning(emu), parent=self):
             return
         with self.lock:
             self.engine.stop_autoplay()
-        wanted = self.cfg.adb_serial
-        try:
-            inst = next((i for i in bluestacks.instances() if i.serial == wanted), None)
-        except (OSError, ValueError):
-            inst = None
+            if self.cfg.adb_serial != emu.serial:          # 之後背景模式就連這一台
+                self.cfg.adb_serial = emu.serial
+                self.cfg.save()
+                if self.engine.adb is not None:
+                    self.engine.adb.serial_wanted = emu.serial
+                    self.engine.adb.forget()
         msgs: "queue.Queue[str]" = queue.Queue()
 
         def job() -> None:
             try:
-                ok = bluestacks.enable_adb(inst.key if inst else None, log=msgs.put)
+                ok = emulators.enable_adb(emu, log=msgs.put)
             except Exception as e:  # noqa: BLE001 — 什麼錯都要讓使用者看到
                 msgs.put(tr(f"開啟 ADB 失敗：{e}", f"Turning on ADB failed: {e}"))
                 ok = False

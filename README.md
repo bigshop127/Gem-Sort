@@ -7,7 +7,7 @@
 目前提供原始碼版（需要先裝 Python）：按本頁上方綠色的 **「Code」→「Download ZIP」**。<br>
 Source version for now (Python required): click the green **"Code" → "Download ZIP"** at the top of this page.
 
-> ⚠️ **目前只在 BlueStacks 5 上測試過。 / Only tested on BlueStacks 5 so far.**
+> ⚠️ **在 BlueStacks 5 上測試過；雷電模擬器（LDPlayer 14）測過連線與截圖。 / Tested on BlueStacks 5; LDPlayer 14 tested for connection and screenshots.**
 
 ---
 
@@ -18,13 +18,13 @@ Source version for now (Python required): click the green **"Code" → "Download
 算出解法。可以只看它的建議，也可以讓它**自己點**，過關後還會自動按「下一關」連闖。
 
 ### ⚠️ 一定要在電腦上用模擬器玩
-遊戲必須開在**同一台電腦**的 Android 模擬器裡。**目前只在 BlueStacks 5 上測試過**；雷電、MuMu 等其他模擬器沒有測試。
+遊戲必須開在**同一台電腦**的 Android 模擬器裡。**在 BlueStacks 5 上測試過；雷電模擬器（LDPlayer 9／14）也支援**（見下面「用雷電模擬器」）；MuMu 等其他模擬器沒有測試。
 **在手機上直接玩的話，輔助器看不到畫面。**
 
 面板右上角的「English」可以切成英文介面（會記住；再按「中文」切回來）。
 
 輔助器有兩種操控方式（面板最下面的「操控」按鈕切換）：
-- **背景 adb（預設）**：透過模擬器的 ADB 截圖和點擊，**不搶你的滑鼠**；模擬器被別的視窗蓋住、甚至縮到最小都照跑。需要先在 BlueStacks 打開 ADB（見下一段）。
+- **背景 adb（預設）**：透過模擬器的 ADB 截圖和點擊，**不搶你的滑鼠**；模擬器被別的視窗蓋住、甚至縮到最小都照跑。需要先在模擬器打開 ADB（見下一段；雷電見「用雷電模擬器」）。
   *背景模式是 2026-11-22 新加的，目前只做過離線測試（用真實盤面截圖模擬），還沒在真遊戲上實際跑過。*
 - **前景滑鼠**：截取電腦螢幕、用滑鼠點。要先「① 框選畫面範圍」，模擬器視窗要**看得到、不能被擋住**。
 
@@ -45,6 +45,14 @@ Source version for now (Python required): click the green **"Code" → "Download
 5. ADB 開關是**所有多開共用**的（打開一次，每個實例都有）；每個實例有自己的位址（「1」＝`5555`、「2」＝`5565`…），輔助器預設連 `127.0.0.1:5555`。
 
 不用另外安裝 adb：輔助器會自動使用 BlueStacks 附的 `HD-Adb.exe`。預設連 `127.0.0.1:5555`，連不上時會自動找開著 ADB 的那一台。
+
+### 用雷電模擬器（LDPlayer 9／14）
+雷電也可以用，ADB 的開法跟 BlueStacks 不一樣，二選一：
+- **按面板的「開啟 ADB」**（BlueStacks 沒開、只開雷電時，按下去就是處理雷電）：輔助器會關掉那台雷電 → 把 `vms\config\leidian<編號>.config` 裡的 `basicSettings.adbDebug` 改成 `1`（改之前自動備份成 `.bak-時間`）→ 重新開啟。**那台雷電裡正在玩的東西會被關掉**，其他雷電多開不受影響。
+- **自己開**：雷電右邊工具列 **⚙ 設定 → 其他設定 → ADB 調試**，選 **「開啟本地連接」** → 儲存 → 重開雷電。
+
+位址：第 1 台是 **`127.0.0.2:5555`**（多開的第 2 台 `127.0.0.2:5557`、第 3 台 `5559`…）。故意用 `127.0.0.2`，是為了跟 BlueStacks「1」的 `127.0.0.1:5555` 錯開——兩個模擬器同時開也不會連錯台；只開雷電時，預設的 `127.0.0.1:5555` 也連得到它。解析度用 16:9（1280×720 或 1600×900）。沒裝 Platform-Tools／BlueStacks 也不用另外裝 adb，會用雷電附的 `adb.exe`。
+> 雷電 14 上已實測：打開 ADB、連線、截圖、觸控格式。雷電打開「本地連接」後 ADB 埠會開在整台電腦上，在公共 Wi-Fi 等不信任的網路上，用完可以把 ADB 調試關掉。
 
 ### 需要什麼
 - Windows 10 / 11 電腦
@@ -91,8 +99,8 @@ Source version for now (Python required): click the green **"Code" → "Download
 - **「別的程式的視窗……蓋在遊戲畫面上，自動操控已停止」**：把擋在模擬器前面的視窗（瀏覽器、全螢幕遊戲等）移開或縮小，再按一次「▶ 開始自動」。
 - **改了模擬器視窗大小後就認不得**：重新按「① 框選畫面範圍」。
 - **注意**：用**前景滑鼠**模式開自動時，輔助器會**真的移動你的滑鼠去點**，這段時間請不要同時用電腦做別的事。背景 adb 模式不會動到滑鼠。
-- **背景模式說連不到模擬器**：確認 BlueStacks 有開，而且照上面的步驟打開了 ADB。
-- **其他模擬器（雷電、MuMu、夜神）可以嗎？** 沒有測試過。輔助器會試著連這些模擬器常用的 ADB 位址；有些模擬器縮到最小時會暫停畫面，背景模式就看不到東西。
+- **背景模式說連不到模擬器**：確認模擬器（BlueStacks 或雷電）有開，而且照上面的步驟打開了 ADB。
+- **其他模擬器（MuMu、夜神）可以嗎？** 沒有測試過（雷電可以，見上面）。輔助器會試著連這些模擬器常用的 ADB 位址；有些模擬器縮到最小時會暫停畫面，背景模式就看不到東西。
 - 設定存在同資料夾的 `config.json`、`palette.json`；停手時的截圖存在 `debug\` 資料夾，回報問題時可以附上。
 
 ---
@@ -105,14 +113,14 @@ tube and works out a solution. You can just follow its suggestions, or let it **
 it can also press "Next level" automatically and keep going.
 
 ### ⚠️ You must play in an emulator on your PC
-The game has to run in an Android emulator on the **same PC**. **Only tested on BlueStacks 5 so far**; LDPlayer, MuMu and others are untested.
+The game has to run in an Android emulator on the **same PC**. **Tested on BlueStacks 5; LDPlayer (9 / 14) is supported too** (see “Using LDPlayer” below); MuMu and others are untested.
 **If you play on your phone, the assistant cannot see the game.**
 
 **First, switch the panel to English:** press the **“English”** button at the top-right of the panel. It remembers your choice (press “中文” to switch back).
 
 There are two control modes (switch with the **“Mode”** button at the bottom of the panel):
 - **Background ADB (default, “Mode: ADB”)**: screenshots and taps go through the emulator's ADB, so it **never touches your mouse**
-  and keeps working when the emulator is covered or even minimised. Enable ADB in BlueStacks first (next section).
+  and keeps working when the emulator is covered or even minimised. Enable ADB in the emulator first (next section; for LDPlayer see “Using LDPlayer”).
   *Background mode was added on 2026-11-22 and has only been tested offline (with real board screenshots) so far, not yet in the live game.*
 - **Foreground mouse (“Mode: mouse”)**: captures your PC screen and clicks with the mouse. Select the area with “① Select area” first, and keep the emulator window **visible and not covered**.
 
@@ -134,6 +142,14 @@ Pick one:
 
 No separate adb install is needed: the assistant uses the `HD-Adb.exe` that comes with BlueStacks. It connects to `127.0.0.1:5555` by default and falls back to whichever emulator has ADB running.
 
+### Using LDPlayer (LDPlayer 9 / 14)
+LDPlayer works too. Its ADB switch is different from BlueStacks'; pick one:
+- **Press “Turn on ADB” on the panel** (with BlueStacks closed and only LDPlayer running, the button works on LDPlayer): the app closes that LDPlayer instance → sets `basicSettings.adbDebug` to `1` in `vms\config\leidian<number>.config` (backed up first as `.bak-<time>`) → starts it again. **Whatever is running in that instance will be closed**; other LDPlayer instances are not touched.
+- **Do it yourself**: LDPlayer right toolbar **⚙ Settings → Other settings → ADB debugging**, choose **“Open local connection”** → save → restart LDPlayer.
+
+Address: the first instance is **`127.0.0.2:5555`** (second `127.0.0.2:5557`, third `5559`, …). `127.0.0.2` is used on purpose so it never collides with BlueStacks “1” at `127.0.0.1:5555` – both emulators can run at the same time; with only LDPlayer running, the default `127.0.0.1:5555` reaches it too. Use a 16:9 resolution (1280×720 or 1600×900). No separate adb install needed: without Platform-Tools/BlueStacks it uses LDPlayer's own `adb.exe`.
+> Tested on LDPlayer 14: turning ADB on, connecting, screenshots and the touch format. With “local connection” on, LDPlayer opens its ADB port on the whole PC; on untrusted networks (public Wi-Fi) you can turn ADB debugging off when you're done.
+
 ### Requirements
 - A Windows 10 / 11 PC
 - An Android emulator with the Gem Sort game installed
@@ -154,7 +170,7 @@ The buttons, in case you need them before switching:
 |---|---|---|
 | English / 中文 | | Switch the interface language |
 | 操控：背景 adb / 操控：前景滑鼠 | Mode: ADB / Mode: mouse | Control mode: background ADB / foreground mouse (click to switch) |
-| 開啟 ADB | Turn on ADB | Turn on ADB in BlueStacks (see “Enable ADB” above) |
+| 開啟 ADB | Turn on ADB | Turn on ADB in BlueStacks or LDPlayer (see “Enable ADB” above) |
 | ① 框選畫面範圍 | ① Select area | Select the game area (foreground mode only) |
 | ▶ 開始自動 / ■ 停止自動 | ▶ Start auto / ■ Stop auto | Start / stop auto-play |
 | 暫停 / 繼續 | Pause / Resume | Pause / resume |
@@ -201,8 +217,8 @@ Press **“Check for updates”** on the panel. If there is a new version it sho
 - **Stops recognising after you resized the emulator**: click “① Select area” again.
 - **Note**: in **foreground mouse** mode the assistant **really moves your mouse and clicks**, so don't use the PC for
   anything else at the same time. Background ADB mode never touches the mouse.
-- **Background mode can't connect to the emulator**: make sure BlueStacks is running and ADB is enabled (steps above).
-- **Other emulators (LDPlayer, MuMu, Nox)?** Not tested. The assistant tries their usual ADB addresses; some emulators pause rendering when minimised, which breaks background mode.
+- **Background mode can't connect to the emulator**: make sure the emulator (BlueStacks or LDPlayer) is running and ADB is enabled (steps above).
+- **Other emulators (MuMu, Nox)?** Not tested (LDPlayer works, see above). The assistant tries their usual ADB addresses; some emulators pause rendering when minimised, which breaks background mode.
 - Settings are saved in `config.json` and `palette.json` next to the program; screenshots taken when it stops are
   saved in the `debug\` folder — attach them if you report a problem.
 
