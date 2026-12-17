@@ -25,7 +25,7 @@ Source version for now (Python required): click the green **"Code" → "Download
 
 輔助器有兩種操控方式（面板最下面的「操控」按鈕切換）：
 - **背景 adb（預設）**：透過模擬器的 ADB 截圖和點擊，**不搶你的滑鼠**；模擬器被別的視窗蓋住、甚至縮到最小都照跑。需要先在模擬器打開 ADB（見下一段；雷電見「用雷電模擬器」）。
-  *背景模式是 2026-11-22 新加的，目前只做過離線測試（用真實盤面截圖模擬），還沒在真遊戲上實際跑過。*
+  *背景模式已在雷電 14 上實際跑過：中文版遊戲第 1～20 關、英文版遊戲第 1～3 關都自動過關（2026-12-17）。*
 - **前景滑鼠**：截取電腦螢幕、用滑鼠點。要先「① 框選畫面範圍」，模擬器視窗要**看得到、不能被擋住**。
 
 ### 在 BlueStacks 打開 ADB（背景模式需要，只要做一次）
@@ -121,7 +121,7 @@ The game has to run in an Android emulator on the **same PC**. **Tested on BlueS
 There are two control modes (switch with the **“Mode”** button at the bottom of the panel):
 - **Background ADB (default, “Mode: ADB”)**: screenshots and taps go through the emulator's ADB, so it **never touches your mouse**
   and keeps working when the emulator is covered or even minimised. Enable ADB in the emulator first (next section; for LDPlayer see “Using LDPlayer”).
-  *Background mode was added on 2026-11-22 and has only been tested offline (with real board screenshots) so far, not yet in the live game.*
+  *Background mode has been run in the live game on LDPlayer 14: levels 1–20 of the Chinese game and 1–3 of the English game all cleared automatically (2026-12-17).*
 - **Foreground mouse (“Mode: mouse”)**: captures your PC screen and clicks with the mouse. Select the area with “① Select area” first, and keep the emulator window **visible and not covered**.
 
 ### Enable ADB in BlueStacks (needed for background mode, once)
