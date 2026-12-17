@@ -189,6 +189,14 @@ def test_screens() -> None:
         tx, ty = info.target[0] / w, info.target[1] / h
         # 「下一關」按鈕實測在 (0.682, 0.849) 附近；誤點到「分享」(0.50) 或「返回」(0.32) 就出事了
         check("結算畫面：點在右邊那顆黃鈕「下一關」上", abs(tx - 0.682) < 0.03 and abs(ty - 0.849) < 0.03, f"({tx:.3f},{ty:.3f})")
+    # 12/17 晚雷電 14（1600×900 adb 截圖）中文版遊戲的結算畫面
+    img = load("ld14_result_zh.png")
+    info = V.analyze(img, pal)
+    check("雷電中文結算畫面 → result", info.kind == "result", info.kind)
+    if info.target:
+        h, w = img.shape[:2]
+        tx, ty = info.target[0] / w, info.target[1] / h
+        check("雷電中文結算畫面：點在「下一關」上", abs(tx - 0.68) < 0.03 and abs(ty - 0.85) < 0.03, f"({tx:.3f},{ty:.3f})")
     black = np.zeros((600, 1000, 3), dtype=np.uint8)
     check("全黑畫面 → unknown", V.analyze(black, pal).kind == "unknown")
     noise = np.random.default_rng(0).integers(0, 255, (600, 1000, 3), dtype=np.uint8)

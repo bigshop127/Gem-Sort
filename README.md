@@ -7,7 +7,7 @@
 目前提供原始碼版（需要先裝 Python）：按本頁上方綠色的 **「Code」→「Download ZIP」**。<br>
 Source version for now (Python required): click the green **"Code" → "Download ZIP"** at the top of this page.
 
-> ⚠️ **在 BlueStacks 5 上測試過；雷電模擬器（LDPlayer 14）測過連線與截圖。 / Tested on BlueStacks 5; LDPlayer 14 tested for connection and screenshots.**
+> ⚠️ **在 BlueStacks 5 上測試過；雷電模擬器（LDPlayer 14）中英文版遊戲都實際闖關過。 / Tested on BlueStacks 5; LDPlayer 14 tested with real levels in both the English and Chinese game.**
 
 ---
 
@@ -52,7 +52,7 @@ Source version for now (Python required): click the green **"Code" → "Download
 - **自己開**：雷電右邊工具列 **⚙ 設定 → 其他設定 → ADB 調試**，選 **「開啟本地連接」** → 儲存 → 重開雷電。
 
 位址：第 1 台是 **`127.0.0.2:5555`**（多開的第 2 台 `127.0.0.2:5557`、第 3 台 `5559`…）。故意用 `127.0.0.2`，是為了跟 BlueStacks「1」的 `127.0.0.1:5555` 錯開——兩個模擬器同時開也不會連錯台；只開雷電時，預設的 `127.0.0.1:5555` 也連得到它。解析度用 16:9（1280×720 或 1600×900）。沒裝 Platform-Tools／BlueStacks 也不用另外裝 adb，會用雷電附的 `adb.exe`。
-> 雷電 14 上已實測：打開 ADB、連線、截圖、觸控格式。雷電打開「本地連接」後 ADB 埠會開在整台電腦上，在公共 Wi-Fi 等不信任的網路上，用完可以把 ADB 調試關掉。
+> 雷電 14 上已實測：打開 ADB、連線、截圖、觸控格式，中文版、英文版遊戲都實際自動闖關過。雷電打開「本地連接」後 ADB 埠會開在整台電腦上，在公共 Wi-Fi 等不信任的網路上，用完可以把 ADB 調試關掉。
 
 ### 需要什麼
 - Windows 10 / 11 電腦
@@ -148,7 +148,7 @@ LDPlayer works too. Its ADB switch is different from BlueStacks'; pick one:
 - **Do it yourself**: LDPlayer right toolbar **⚙ Settings → Other settings → ADB debugging**, choose **“Open local connection”** → save → restart LDPlayer.
 
 Address: the first instance is **`127.0.0.2:5555`** (second `127.0.0.2:5557`, third `5559`, …). `127.0.0.2` is used on purpose so it never collides with BlueStacks “1” at `127.0.0.1:5555` – both emulators can run at the same time; with only LDPlayer running, the default `127.0.0.1:5555` reaches it too. Use a 16:9 resolution (1280×720 or 1600×900). No separate adb install needed: without Platform-Tools/BlueStacks it uses LDPlayer's own `adb.exe`.
-> Tested on LDPlayer 14: turning ADB on, connecting, screenshots and the touch format. With “local connection” on, LDPlayer opens its ADB port on the whole PC; on untrusted networks (public Wi-Fi) you can turn ADB debugging off when you're done.
+> Tested on LDPlayer 14: turning ADB on, connecting, screenshots and the touch format, plus real auto-played levels in both the English and Chinese game. With “local connection” on, LDPlayer opens its ADB port on the whole PC; on untrusted networks (public Wi-Fi) you can turn ADB debugging off when you're done.
 
 ### Requirements
 - A Windows 10 / 11 PC
