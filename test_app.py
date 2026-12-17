@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import tkinter as tk
+from tkinter import messagebox
 
 _TMP = tempfile.mkdtemp(prefix="gemsort_app_test_")
 os.environ["GEMSORT_DATA_DIR"] = _TMP
@@ -166,8 +167,30 @@ def main() -> int:
     app.toggle_autoplay()
     check("沒框範圍就不能開自動", app.engine.autoplay is False)
     check("並提示要先框選", "框選" in app.status.cget("text"), app.status.cget("text"))
+    app._autostart()
+    check("--autostart：範圍還沒準備好就不開、寫進最近動作", app.engine.autoplay is False
+          and "--autostart 沒有開成" in app.log_contents())
     app.cfg.control_mode = "adb"
     app.engine.apply_backend()
+
+    # --autostart（12/17）：背景模式範圍準備好時直接開自動、不跳確認框
+    real_current, real_ask, real_resume = app.engine.tracker.current, messagebox.askyesno, app.worker.resume
+    asked, resumed = [], []
+    app.worker.resume = lambda: resumed.append(1)       # 不讓背景執行緒真的跑起來（會連模擬器去點）
+    messagebox.askyesno = lambda *a, **k: asked.append(a) or False
+    app.engine.tracker.current = lambda: (V.Region(0, 0, 1129, 636), None)
+    try:
+        app._autostart()
+        check("--autostart：準備好就直接開自動、不跳確認框", app.engine.autoplay is True and not asked,
+              f"autoplay={app.engine.autoplay} asked={len(asked)}")
+        check("--autostart：有叫背景執行緒繼續", resumed == [1])
+        check("--autostart：寫進最近動作", "自動操控開始（--autostart）" in app.log_contents())
+    finally:
+        app.engine.stop_autoplay()
+        app.worker.resume = real_resume
+        app.engine.tracker.current = real_current
+        messagebox.askyesno = real_ask
+    check("--autostart 測完已停止自動", app.engine.autoplay is False)
 
     print("[3b] 中／English 切換")
     import i18n

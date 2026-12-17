@@ -65,7 +65,7 @@ import vision as V  # noqa: E402
 
 # ---------------------------------------------------------------- 外觀（跟前兩個輔助器同一套）
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 UI_FONT = "Microsoft JhengHei UI"
 BG = "#1c1f24"
 BG_PANEL = "#262a31"
@@ -310,6 +310,22 @@ class AssistApp(tk.Tk):
             self.update_idletasks()
         self.worker.start()
         self._pump_job = self.after(80, self._pump)
+        if "--autostart" in sys.argv:
+            # 啟動就直接開自動（不跳確認框）：給排程／遠端啟動用，例如 `pythonw app.py --autostart`
+            self.after(2500, self._autostart)
+
+    def _autostart(self) -> None:
+        region, err = self.engine.tracker.current()
+        if region is None or (not self.engine.background and self._overlaps_region()):
+            self._push_log(tr(f"--autostart 沒有開成：{err or '畫面範圍還沒準備好'}",
+                              f"--autostart didn't start: {err or 'the game area is not ready'}"))
+            return
+        self.engine.start_autoplay()           # 跟按「開始自動」一樣，只是不跳確認框
+        self.worker.resume()
+        self._sync_pause_btn()
+        self._sync_auto_note()
+        self._push_log(tr("自動操控開始（--autostart）", "Auto-play started (--autostart)"))
+        self.flash(tr(f"自動操控開始 —— 按 {self.cfg.panic_key} 可隨時停止", f"Auto-play started. Press {self.cfg.panic_key} to stop any time"), 6)
 
     # -- 視窗 --
     def _force_normal_window(self) -> None:
