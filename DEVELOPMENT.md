@@ -85,7 +85,7 @@
 | `engine.py` | 範圍追蹤、設定、主迴圈、驗收、連闖 |
 | `vision.py` | 擷取、管子偵測、格子讀取、色盤、過關畫面 |
 | `solver.py` | 規則、搜尋、世界抽樣、`Planner` |
-| `updater.py` | 面板「檢查更新」（git clone／Download ZIP／exe 自動判斷，下載安裝後重開；**新版開起來（`cleanup_old`）就刪掉舊版**：`*.exe.old`＋`backup\update_*\`（沒做完的有 `INCOMPLETE` 標記、保留），新版已經沒有的舊檔靠 `backup\installed_files.txt` 清單找出來先搬進備份）；**五個遊戲輔助器共用同一份**，正本在 Stephen-Curry-Assistant，改了要同步；測試 `test_updater.py` |
+| `updater.py` | 面板「檢查更新」（git clone／Download ZIP／exe 自動判斷，下載安裝後重開；**新版開起來（`cleanup_old`）就刪掉舊版**：`*.exe.old`＋`backup\update_*\`（沒做完的有 `INCOMPLETE` 標記、保留），新版已經沒有的舊檔靠 `backup\installed_files.txt` 清單找出來先搬進備份）；**五個遊戲輔助器共用同一份**，正本在 Merry-Merge-Assistant，改了要同步；測試 `test_updater.py` |
 | `render.py` | 預覽圖繪製（只用 PIL，可存成 PNG 檢查） |
 | `control.py` | SendInput 點擊、視窗查詢（從永夜迷城移植，已在真 BlueStacks 驗證） |
 | `simgame.py` | 遊戲模擬器（測試用） |
@@ -145,19 +145,19 @@
 **還沒在真遊戲上跑過背景模式。**
 
 ## 一鍵開啟 ADB（2026-12-14）
-面板最下面「開啟 ADB」：`bluestacks.py`（跟 Stephen Curry Assistant 共用同一份）。BlueStacks 的「設定 → 進階 → Android 偵錯橋（ADB）」
+面板最下面「開啟 ADB」：`bluestacks.py`（跟 趣味合合樂輔助器（Merry-Merge-Assistant） 共用同一份）。BlueStacks 的「設定 → 進階 → Android 偵錯橋（ADB）」
 其實就是 `C:\ProgramData\BlueStacks_nxt\bluestacks.conf` 的 `bst.enable_adb_access="1"`，**所有多開共用**一個開關；BlueStacks 開著時會在關閉時把設定寫回去，
 所以流程是：問使用者 → 關 BlueStacks（先正常關、10 秒後強制）→ 用位元組改那一行（先備份 `.bak-時間`）→ 重開設定的那個實例（`HD-Player.exe --instance <key>`）。
 設定檔權限是 Everyone 完全控制，不用系統管理員。改設定檔有離線測試（`test_bluestacks.py`）；關／重開 BlueStacks 那段沒有實機跑過。
 
 ## 中／English 介面（2026-12-14）
-`i18n.py`（跟 Stephen Curry Assistant 同一份，環境變數改成 `GEMSORT_LANG`／`GEMSORT_DATA_DIR`）：每句給使用者看的字都寫成 `tr("中文", "English")`。
+`i18n.py`（跟 趣味合合樂輔助器（Merry-Merge-Assistant） 同一份，環境變數改成 `GEMSORT_LANG`／`GEMSORT_DATA_DIR`）：每句給使用者看的字都寫成 `tr("中文", "English")`。
 語言順序：環境變數 `GEMSORT_LANG` → `config.json` 的 `language` → 中文。面板右上「English／中文」切換，存回設定檔；
 固定的字由 `AssistApp._apply_texts()` 換，引擎訊息是產生時才翻，所以切換後新的訊息才會變語言。
 **新增介面字串一律包 `tr()`**；測試都用中文比對（預設中文），`GEMSORT_LANG=en` 跑 test_engine 只會有比對中文字的那幾項失敗、不該有 Traceback。
 
 ## 雷電模擬器（LDPlayer）支援（2026-12-17，v1.2.0）
-使用者裝了雷電 14 要用，五個輔助器一起加。**共用檔（五份一模一樣，正本在 Stephen-Curry-Assistant，改了要同步＋各跑 `test_emulators`）**：
+使用者裝了雷電 14 要用，五個輔助器一起加。**共用檔（五份一模一樣，正本在 Merry-Merge-Assistant，改了要同步＋各跑 `test_emulators`）**：
 `ldplayer.py`（找安裝、列多開、讀／改 ADB 開關、關／開模擬器）、`emulators.py`（BlueStacks＋雷電合在一起給面板用）、`bluestacks.py`、`test_emulators.py`。
 
 12/16 在雷電 14.0.36（Android 14、1600×900、DPI 240）實測到的：
