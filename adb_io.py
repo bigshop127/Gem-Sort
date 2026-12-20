@@ -14,6 +14,7 @@ import shutil
 import socket
 import subprocess
 import threading
+import time
 from typing import Callable, List, Optional, Tuple
 
 import numpy as np
@@ -155,6 +156,7 @@ class AdbBackend:
         self._run = runner or run          # 測試用：換成假的 adb
         self._chooser = chooser
         self._serial: Optional[str] = None
+        self._last_good: Optional[str] = None   # 上一次截圖成功的那台：斷線重連時先試它（開著好幾台時不會跑錯台）
         self._dev_size: Optional[Tuple[int, int]] = None
         self._lock = threading.Lock()      # 截圖跟點擊可能從不同執行緒來（面板「標記畫面」vs 背景偵測）
 
@@ -175,6 +177,9 @@ class AdbBackend:
         if self._serial is not None:
             return self._serial
         path = self._path()
+        if self._last_good and self._last_good != self.serial_wanted and try_connect(path, self._last_good):
+            self._serial = self._last_good
+            return self._serial
         if try_connect(path, self.serial_wanted):
             self._serial = self.serial_wanted
             return self._serial
@@ -213,8 +218,18 @@ class AdbBackend:
             try:
                 img = self._screencap_from(self._path(), serial)
             except AdbError:
+                # adb 背景服務被別的程式重啟（例如 BlueStacks 開第二台時用它自己的舊版 adb，
+                # 「adb server version (36) doesn't match this client (41); killing...」）→ 網路連線斷掉、
+                # 「device not found」。重新連一次通常就好（12/20 實機第 33 關最後一步因此停手）
                 self.forget()
-                raise
+                time.sleep(0.5)
+                serial = self._resolve()
+                try:
+                    img = self._screencap_from(self._path(), serial)
+                except AdbError:
+                    self.forget()
+                    raise
+            self._last_good = serial
         self._dev_size = (img.shape[1], img.shape[0])
         return img
 

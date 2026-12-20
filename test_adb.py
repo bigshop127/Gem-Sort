@@ -139,7 +139,65 @@ def main() -> int:
           b._resolve() == "127.0.0.1:5555", f"tried={tried[:6]}")
     A.try_connect = lambda path, serial: serial == "127.0.0.1:5555"
 
-    print("[4] 切回前景")
+    print("[4] adb 服務被別的程式重啟（12/20 實機：開第二台 BlueStacks → 連線斷掉 → 舊版截圖失敗一次就停手）")
+    A.try_connect = lambda path, serial: serial in ("127.0.0.1:5555", "127.0.0.1:5565")
+    fails = {"n": 1}
+    used = []
+
+    def flaky_run(path, *args, timeout=10.0):
+        if args[-1] == "screencap":
+            used.append(args[1])
+            if fails["n"] > 0:
+                fails["n"] -= 1
+                p = Proc(rc=1)
+                p.stderr = b"error: device '127.0.0.1:5555' not found"
+                return p
+            return Proc(raw(device))
+        return Proc()
+
+    A.run = flaky_run
+    b = A.AdbBackend("127.0.0.1:5565")
+    b._last_good = "127.0.0.1:5555"          # 上次成功的是 5555（使用者後來才開了 5565）
+    b.grab()
+    check("截圖失敗一次 → 自動重連再截，成功", True)
+    check("重連時先試上次成功的那台", used and used[-1] == "127.0.0.1:5555", str(used))
+
+    # 引擎：自動操控中短暫抓不到 → 等著；一直抓不到 → problem_timeout 後才停手
+    class FlakyGrab:
+        backend = "fake"
+
+        def __init__(self):
+            self.fail = True
+
+        def grab(self, region):
+            if self.fail:
+                raise A.AdbError("screencap 失敗")
+            return np.asarray(Image.fromarray(device).resize((1129, 636), Image.BILINEAR))
+
+    clock3 = Clock()
+    cfg3 = E.Config()
+    cfg3.control_mode = "screen"
+    cfg3.region = {"left": 0, "top": 0, "width": 1129, "height": 636}
+    g = FlakyGrab()
+    eng3 = E.Engine(cfg3, grabber=g, clicker=lambda x, y, hold=0.06: None, guard=None,
+                    busy=lambda: False, sleep=clock3.sleep, clock=clock3.now, palette=V.Palette())
+    eng3.start_autoplay()
+    st = eng3.step()
+    clock3.t += 5
+    st2 = eng3.step()
+    check("抓不到 5 秒內 → 等著、自動操控沒關", st.kind == "waiting" and st2.kind == "waiting" and eng3.autoplay, f"{st.kind}/{st2.kind}")
+    g.fail = False
+    eng3.step()
+    check("恢復後繼續跑", eng3.autoplay)
+    g.fail = True
+    eng3.step()
+    clock3.t += cfg3.problem_timeout + 1
+    st3 = eng3.step()
+    check("一直抓不到超過 problem_timeout → 停手並說明", st3.kind == "error" and not eng3.autoplay, f"{st3.kind}: {st3.message}")
+    A.run = fake_run
+    A.try_connect = lambda path, serial: serial == "127.0.0.1:5555"
+
+    print("[5] 切回前景")
     cfg.control_mode = "screen"
     eng.apply_backend()
     check("切回 screen → 螢幕擷取＋滑鼠", not eng.background and isinstance(eng.tracker, E.RegionTracker))

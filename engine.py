@@ -301,6 +301,7 @@ class Engine:
         self._layout_cand: Optional[tuple] = None      # 跟這一關不一樣的新排列（還在觀察，撐夠久才承認換關）
         self._layout_cand_since = 0.0
         self._nosol_since: Optional[float] = None      # 開始「看似無解」的時間
+        self._grab_fail_since: Optional[float] = None  # 開始「抓不到畫面」的時間（adb 斷線重連中）
         self._ban_since: Optional[float] = None        # 開始「只因為黑名單而沒路」的時間
         self._level_moves = 0
         self._consec_bans = 0
@@ -387,8 +388,17 @@ class Engine:
         try:
             img = self.grabber.grab(region)
         except (ValueError, OSError) as e:
+            # 自動操控中抓不到一兩次（adb 服務被別的程式重啟、模擬器卡一下）先等等看，持續 problem_timeout 秒才停手
+            now = self._now()
+            if self.autoplay and isinstance(e, OSError):
+                if self._grab_fail_since is None:
+                    self._grab_fail_since = now
+                if now - self._grab_fail_since < self.cfg.problem_timeout:
+                    return self._status("waiting", tr(f"抓不到畫面，重試中…（{e}）", f"Can't capture the screen, retrying… ({e})"))
+            self._grab_fail_since = None
             self.stop_autoplay()
             return self._status("error", tr(f"抓不到畫面：{e}", f"Can't capture the screen: {e}"))
+        self._grab_fail_since = None
         self.last_image = img
 
         info = self._analyze(img, self.palette)

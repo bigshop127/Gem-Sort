@@ -205,3 +205,7 @@
   `check_consistency` 以為愛心湊齊了，把多出來的一組看不見的寶石當「新顏色」→ 兩根固定管永遠湊不滿 → 每個世界都無解。
   修：底下是 X 的固定管有 k 根 → X 至少 4k 顆，缺額照這個算；這樣推不出來（固定管讀錯之類）就退回原本「4 的倍數」的算法。
   **還沒處理的同類情況**：多出來的整組看不見的寶石也可能是「已經有的顏色」（例如綠色其實 8 顆），抽樣一律當新顏色。
+- **v1.2.5**：第 33 關只差最後一步時停手：「screencap 失敗：adb server version (36) doesn't match this client (41); killing… device '127.0.0.1:5555' not found」。
+  開第二台 BlueStacks（5565）時，BlueStacks 用它自己的舊版 HD-Adb 重啟 adb 背景服務，輔助器（platform-tools 新版 adb）的網路連線就斷了；舊版截圖失敗一次就停止自動。
+  修：`AdbBackend.device_frame` 失敗時重新連線再截一次，重連先試上次成功的那台（`_last_good`，開著好幾台時不跑錯台）；
+  引擎在自動操控中抓不到畫面先顯示「重試中」，持續 `problem_timeout`（12 秒）才停手（`test_adb.py` [4]）。
