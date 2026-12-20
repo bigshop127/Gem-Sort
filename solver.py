@@ -82,6 +82,21 @@ def check_consistency(p: Puzzle) -> Consistency:
     deficits = {c: (-n) % GROUP for c, n in counts.items() if n % GROUP}
     need = sum(deficits.values())
     unknown = len(p.unknown_slots())
+    # 固定管只收跟最底下同色的寶石、最後要湊滿：底下是 X 的固定管有 k 根 → X 至少 4k 顆。
+    # （12/20 實機第 29 關：兩根固定管各一顆愛心、看得到的愛心剛好 4 顆 → 舊版以為愛心湊齊了，
+    #   把多出來的一組看不見的寶石當「新顏色」→ 兩根固定管永遠湊不滿 → 每個世界都無解而停手）
+    fixed_need: Dict[str, int] = {}
+    for kind, t in zip(p.kinds, p.cells):
+        if kind == "fixed" and t and t[0] not in UNKNOWN_CELLS:
+            fixed_need[t[0]] = fixed_need.get(t[0], 0) + GROUP
+    strict = dict(deficits)
+    for c, m in fixed_need.items():
+        n = counts.get(c, 0)
+        if m > n + strict.get(c, 0):
+            strict[c] = m - n
+    s_need = sum(strict.values())
+    if s_need != need and s_need <= unknown and (unknown - s_need) % GROUP == 0:
+        return Consistency(True, "", strict, (unknown - s_need) // GROUP)
     if unknown < need:
         return Consistency(False, tr(f"顏色數量對不上：看不見的寶石只有 {unknown} 顆，但各色還缺 {need} 顆才湊得成 4 的倍數"
                                      f"（{_fmt(deficits)}）——可能有顏色認錯了",

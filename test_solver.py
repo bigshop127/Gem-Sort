@@ -292,6 +292,26 @@ def test_jar_orders() -> None:
     check("安全檢查的世界涵蓋多種解鎖順序（不只正反兩種）", len({w.jar_order for w in ws}) == 6, str({w.jar_order for w in ws}))
 
 
+def test_fixed_tube_needs_full_group() -> None:
+    print("[9] 兩根固定管同色 → 那色至少 8 顆（12/20 實機第 29 關，testdata/lvl29_two_fixed_hearts.png）")
+    H = "h322"     # 愛心（色盤學到的新顏色）
+    cells = [["#", "fire", "fire", "blue"], ["violet", "?", "magenta", "blue"], [H], ["#", "teal", "amber", "ruby"], [],
+             ["teal", "ruby", "magenta"], ["#", H, "violet"], [H, "fire"],
+             [H], ["violet", "violet", "fire", "green"], ["?", "?", "magenta", "green"], ["blue", "blue"],
+             ["green", "green", "teal", "amber"], [], ["?", "magenta", "green", "green"], ["#", "?", "teal", "amber"]]
+    kinds = ["jar", "normal", "fixed", "jar", "sealed", "normal", "jar", "normal",
+             "fixed", "normal", "normal", "fixed", "normal", "normal", "normal", "jar"]
+    pz = S.Puzzle(kinds=kinds, cells=cells)
+    cons = S.check_consistency(pz)
+    check("看得到 4 顆愛心、但有兩根愛心固定管 → 愛心還缺 4 顆、沒有新顏色",
+          cons.ok and cons.deficits.get(H) == 4 and cons.extra_groups == 0, f"{cons}")
+    pl = S.Planner().plan(pz)
+    check("規劃得出來（舊版：所有世界都無解而停手）", pl.ok and pl.first is not None, f"{pl}")
+    # 固定管讀錯（推不出來）時退回原本「4 的倍數」的算法，不會因此多停手
+    cons2 = S.check_consistency(S.Puzzle(kinds=["fixed", "fixed", "normal"], cells=[["a"], ["a"], ["a", "?"]]))
+    check("固定管的要求湊不起來 → 退回原本的算法", cons2.ok and cons2.deficits == {"a": 1}, f"{cons2}")
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -305,6 +325,7 @@ def main() -> int:
     test_hidden_bottom_not_merged()
     test_safe_under_uncertainty()
     test_jar_orders()
+    test_fixed_tube_needs_full_group()
     print(f"\n{_passed} 項通過，{_failed} 項失敗")
     return 1 if _failed else 0
 
