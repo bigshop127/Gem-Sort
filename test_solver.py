@@ -278,6 +278,20 @@ def test_safe_under_uncertainty() -> None:
     check("單次規劃 < 1 秒（安全檢查不能把規劃拖慢）", worst < 1.0, f"{worst:.2f}s")
 
 
+def test_jar_orders() -> None:
+    print("[8] 3 個藍罐：解鎖順序 6 種都要考慮（12/20 實機第 21 關）")
+    pz = puzzle_from_expect("lvl21_three_jars_order.png")
+    orders = S._jar_orders(pz, 0, __import__("random").Random(0))
+    check("3 個藍罐列出全部 6 種順序，先正向再反向", len(orders) == 6 and orders[0] == (1, 7, 13) and orders[1] == (13, 7, 1), str(orders))
+    pl = S.Planner().plan(pz)
+    # 只有 1/6 的「看不見的寶石＋解鎖順序」走得通；舊版只試正反兩種 → 0/4 → 停手。
+    # 唯一合法的一步：第2排第4根的兩顆紅寶石 → 第2排第5根（湊滿、解開藍罐）
+    check("抽樣世界都無解時改廣泛搜尋，不停手、走唯一的那一步", pl.ok and pl.first == (10, 11), f"{pl}")
+    cons = S.check_consistency(pz)
+    ws = S._check_worlds(pz, cons, 0, (), True)
+    check("安全檢查的世界涵蓋多種解鎖順序（不只正反兩種）", len({w.jar_order for w in ws}) == 6, str({w.jar_order for w in ws}))
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -290,6 +304,7 @@ def main() -> int:
     test_random_boards()
     test_hidden_bottom_not_merged()
     test_safe_under_uncertainty()
+    test_jar_orders()
     print(f"\n{_passed} 項通過，{_failed} 項失敗")
     return 1 if _failed else 0
 

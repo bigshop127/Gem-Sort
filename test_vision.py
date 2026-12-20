@@ -100,6 +100,15 @@ EXPECT = {
         (1, 4): ("jar", ["#", F, M, B]), (1, 5): ("normal", [T, T, A, R]),
         (1, 6): ("normal", [R, F, M, B]),
     },
+    # 12/20 BlueStacks 中文版第 21 關第 9 步：3 個藍罐，只試正反兩種解鎖順序就被判「找不到解」而停手
+    "lvl21_three_jars_order.png": {
+        (0, 0): ("fixed", [VI, VI]), (0, 1): ("jar", ["#", VI, G, G]), (0, 2): ("normal", [A, F, M, M]),
+        (0, 3): ("normal", [B, B, B]), (0, 4): ("sealed", []), (0, 5): ("normal", ["?", "?", F, F]),
+        (0, 6): ("normal", [G, G]),
+        (1, 0): ("jar", ["#", M, M, B]), (1, 1): ("normal", [A]), (1, 2): ("normal", [VI, T, T, T]),
+        (1, 3): ("normal", ["?", T, R, R]), (1, 4): ("normal", [R, R]), (1, 5): ("fixed", [VI, VI]),
+        (1, 6): ("jar", ["#", A, VI, F]),
+    },
 }
 
 

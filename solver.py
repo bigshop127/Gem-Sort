@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import heapq
+import itertools
 import random
 import time
 from dataclasses import dataclass, field
@@ -134,6 +135,27 @@ def make_world(p: Puzzle, fill: Sequence[str], policy: str = "reading",
     if policy == "reverse":
         jars.reverse()
     return World(p.cap, tuple(p.kinds), tubes, tuple(jars), tuple(names), p.partial, frozenset(banned))
+
+
+def _jar_orders(p: Puzzle, n: int, rng: random.Random) -> List[Tuple[int, ...]]:
+    """藍罐解鎖順序的幾種可能（遊戲真正的順序沒驗證過）。先「由左到右、由上到下」、再反向，
+    其餘依序補；藍罐少（≤4 個、≤24 種）時全部列出，多的話隨機抽。"""
+    jars = [i for i, k in enumerate(p.kinds) if k == "jar"]
+    base = [tuple(jars), tuple(reversed(jars))]
+    if len(jars) <= 4:
+        rest = list(itertools.permutations(jars))
+    else:
+        rest = []
+        for _ in range(n * 4):
+            perm = jars[:]
+            rng.shuffle(perm)
+            rest.append(tuple(perm))
+    out = list(dict.fromkeys(base + rest))
+    return out[:max(1, n)] if n else out
+
+
+def with_order(w: World, order: Sequence[int]) -> World:
+    return World(w.cap, w.kinds, w.tubes, tuple(order), w.names, w.partial, w.banned)
 
 
 def _done(t: Tuple[int, ...], cap: int) -> bool:
@@ -407,8 +429,12 @@ def _safe_count(worlds: List[World], mv: Move) -> int:
 def _check_worlds(p: Puzzle, cons: Consistency, seed: int, avoid: Sequence[Move], has_jar: bool) -> List[World]:
     """安全檢查用的一批世界（看不見的寶石各種可能的真相）。"""
     extra = _fills(p, cons, SAFE_WORLDS, random.Random(seed + 1))
-    return [make_world(p, f, "reverse" if (has_jar and i % 2 == 1) else "reading", banned=avoid)
-            for i, f in enumerate(extra)]
+    if not has_jar:
+        return [make_world(p, f, banned=avoid) for f in extra]
+    # 藍罐解鎖順序輪流換：只試「正向／反向」兩種時，3 個藍罐有 4 種順序沒被檢查到，
+    # 安全檢查會放行在那些順序下走進死路的步驟（12/20 實機第 21 關：走到只剩 1/6 的順序解得開）
+    orders = _jar_orders(p, 0, random.Random(seed + 2))
+    return [with_order(make_world(p, f, banned=avoid), orders[i % len(orders)]) for i, f in enumerate(extra)]
 
 
 def _safest_first(worlds: List[World], tally: Dict[Move, list], preferred: Move) -> Optional[Move]:
@@ -440,6 +466,34 @@ def _safest_first(worlds: List[World], tally: Dict[Move, list], preferred: Move)
     return best
 
 
+WIDE_FILLS = 40           # 抽樣都無解時，廣泛搜尋最多試幾種「看不見的寶石」組合
+WIDE_ORDERS = 24          # …每種組合最多試幾種藍罐解鎖順序
+WIDE_NODES = 8000
+WIDE_TIME_EACH = 0.3
+WIDE_TIME = 6.0           # 廣泛搜尋總時間上限（秒）
+
+
+def _wide_search(p: Puzzle, cons: Consistency, rng: random.Random, avoid: Sequence[Move],
+                 deadline: float) -> Tuple[List[World], List[Tuple[World, Solution]]]:
+    fills = _fills(p, cons, WIDE_FILLS, rng)
+    has_jar = any(k == "jar" for k in p.kinds)
+    orders = _jar_orders(p, WIDE_ORDERS, rng) if has_jar else [None]
+    worlds: List[World] = []
+    results: List[Tuple[World, Solution]] = []
+    for order in orders:                     # 外圈是順序：時間不夠時每種順序至少都試過幾種組合
+        for fill in fills:
+            if time.monotonic() > deadline:
+                return worlds, results
+            w = make_world(p, fill, banned=avoid)
+            if order is not None:
+                w = with_order(w, order)
+            worlds.append(w)
+            sol = search(w, max_nodes=WIDE_NODES, time_limit=WIDE_TIME_EACH)
+            if sol is not None and sol.moves:
+                results.append((w, sol))
+    return worlds, results
+
+
 def _plan_full(p: Puzzle, samples: int, max_nodes: int, time_limit: float, seed: int,
                avoid: Sequence[Move]) -> Tuple[Plan, Optional[World], Optional[Solution]]:
     cons = check_consistency(p)
@@ -462,6 +516,12 @@ def _plan_full(p: Puzzle, samples: int, max_nodes: int, time_limit: float, seed:
         if sol is not None and sol.moves:
             results.append((w, sol))
     total = len(fills)
+    if not results and p.unknown_slots():
+        # 抽樣的幾個世界都走不通，不代表真的無解：看不見的寶石／藍罐解鎖順序還有很多種可能沒試到。
+        # 停手＝一定沒進展；改成廣泛地多試幾種，有任何一種走得通就照它走（走了會顯現新資訊、再重新規劃）。
+        # （12/20 實機第 21 關：只試正反兩種順序 → 0/4；6 種順序全試 → 1/6 的順序解得開）
+        worlds, results = _wide_search(p, cons, rng, avoid, deadline=time.monotonic() + WIDE_TIME)
+        total = len(worlds)
     if not results:
         return (Plan(False, tr("找不到解（所有可能的世界都走不通）——這關可能需要道具，或某條規則跟遊戲不同", "No solution found (every guess is a dead end). This level may need an item, or a rule differs from the game"),
                      worlds_total=total, unknown_count=len(p.unknown_slots())), None, None)

@@ -131,7 +131,15 @@ def main() -> int:
           f"adb {taps[:2]} vs screen→device {want}")
     check("點擊都落在模擬器畫面內", all(0 <= x < 1280 and 0 <= y < 720 for x, y in taps))
 
-    print("[3] 切回前景")
+    print("[3] 存的是雷電位址（127.0.0.2:5555）但開的是 BlueStacks（127.0.0.1:5555）也找得到")
+    tried = []
+    A.try_connect = lambda path, serial: tried.append(serial) or serial == "127.0.0.1:5555"
+    b = A.AdbBackend("127.0.0.2:5555")
+    check("自動改連 127.0.0.1:5555（12/20 實機：只掃 127.0.0.2 永遠找不到 BlueStacks）",
+          b._resolve() == "127.0.0.1:5555", f"tried={tried[:6]}")
+    A.try_connect = lambda path, serial: serial == "127.0.0.1:5555"
+
+    print("[4] 切回前景")
     cfg.control_mode = "screen"
     eng.apply_backend()
     check("切回 screen → 螢幕擷取＋滑鼠", not eng.background and isinstance(eng.tracker, E.RegionTracker))
