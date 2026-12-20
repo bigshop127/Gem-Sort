@@ -39,6 +39,17 @@ class AdbError(OSError):
     """adb 出問題（找不到 adb、連不上模擬器、截圖失敗…）。是 OSError，Engine 既有的例外處理接得住。"""
 
 
+# adb 背景服務被別的程式重啟（例如 BlueStacks 開第二台時用它自己的舊版 adb：
+# 「adb server version (36) doesn't match this client (41); killing...」）→ 網路連線斷掉、「device not found」。
+# 這種錯誤代表指令根本沒送到模擬器，重新連線再做一次是安全的（12/20 寶石排序實機第 33 關因此停手）。
+_CONN_LOST = ("not found", "offline", "error: closed", "no devices", "no emulators", "doesn't match this client")
+
+
+def connection_lost(stderr: bytes) -> bool:
+    text = stderr.decode("utf-8", "replace").lower()
+    return any(k in text for k in _CONN_LOST)
+
+
 def find_adb() -> str:
     found = shutil.which("adb")
     if found:
@@ -252,6 +263,13 @@ class AdbBackend:
         with self._lock:
             serial = self._resolve()
             proc = self._run(self._path(), "-s", serial, "shell", *args, timeout=timeout)
+            if proc.returncode != 0 and connection_lost(proc.stderr):
+                self.forget()
+                time.sleep(0.5)
+                serial = self._resolve()
+                proc = self._run(self._path(), "-s", serial, "shell", *args, timeout=timeout)
+            if proc.returncode == 0:
+                self._last_good = serial
         if proc.returncode != 0:
             self.forget()
             raise AdbError(tr(f"adb {' '.join(args[:2])} 失敗：{proc.stderr.decode('utf-8', 'replace').strip()}",

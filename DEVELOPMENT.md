@@ -209,3 +209,4 @@
   開第二台 BlueStacks（5565）時，BlueStacks 用它自己的舊版 HD-Adb 重啟 adb 背景服務，輔助器（platform-tools 新版 adb）的網路連線就斷了；舊版截圖失敗一次就停止自動。
   修：`AdbBackend.device_frame` 失敗時重新連線再截一次，重連先試上次成功的那台（`_last_good`，開著好幾台時不跑錯台）；
   引擎在自動操控中抓不到畫面先顯示「重試中」，持續 `problem_timeout`（12 秒）才停手（`test_adb.py` [4]）。
+- **v1.2.6**：點擊（`_shell`）遇到「連線斷了」（`connection_lost`：not found／offline／error: closed／版本不合被踢）才重連重送一次——指令根本沒送到，不會點兩下；其他錯誤照舊不重送。同一套 adb 重連也補到永夜迷城／攻城牆／趣味合合樂的 `adb_io.py`。

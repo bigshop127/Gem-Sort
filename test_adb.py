@@ -162,6 +162,37 @@ def main() -> int:
     check("截圖失敗一次 → 自動重連再截，成功", True)
     check("重連時先試上次成功的那台", used and used[-1] == "127.0.0.1:5555", str(used))
 
+    # 點擊：只有「連線斷了」才重送（指令根本沒送到）；其他錯誤不重送，避免點兩下
+    A.time.sleep, orig_sleep = (lambda s: None), A.time.sleep
+    taps_sent = []
+
+    def tap_run(err):
+        st = {"n": 1}
+
+        def run(path, *args, timeout=10.0):
+            if "tap" in args:
+                taps_sent.append(args)
+                if st["n"] > 0:
+                    st["n"] -= 1
+                    p = Proc(rc=1)
+                    p.stderr = err
+                    return p
+            return flaky_run(path, *args, timeout=timeout)
+        return run
+
+    b._run = tap_run(b"error: closed")
+    b.click(100, 100)
+    check("點擊遇到「連線斷了」→ 重連後重送一次", len(taps_sent) == 2, str(taps_sent))
+    taps_sent.clear()
+    b._run = tap_run(b"some other failure")
+    try:
+        b.click(100, 100)
+        ok = False
+    except A.AdbError:
+        ok = True
+    check("其他錯誤 → 不重送", ok and len(taps_sent) == 1, str(taps_sent))
+    A.time.sleep = orig_sleep
+
     # 引擎：自動操控中短暫抓不到 → 等著；一直抓不到 → problem_timeout 後才停手
     class FlakyGrab:
         backend = "fake"
