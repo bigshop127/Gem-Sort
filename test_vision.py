@@ -198,6 +198,14 @@ def test_screens() -> None:
         tx, ty = info.target[0] / w, info.target[1] / h
         # 「下一關」按鈕實測在 (0.682, 0.849) 附近；誤點到「分享」(0.50) 或「返回」(0.32) 就出事了
         check("結算畫面：點在右邊那顆黃鈕「下一關」上", abs(tx - 0.682) < 0.03 and abs(ty - 0.849) < 0.03, f"({tx:.3f},{ty:.3f})")
+    # 12/20：用「一鍵通關」過關的結算畫面，「分享」是灰的；底下變暗的盤面還認得出 2 根管子，舊版當成關卡、讀不準停手
+    img = load("lvl21_result_oneclick_gray_share.png")
+    info = V.analyze(img, pal)
+    check("一鍵通關的結算畫面（藍、灰、黃）→ result，不當成關卡", info.kind == "result", info.kind)
+    if info.target:
+        h, w = img.shape[:2]
+        tx, ty = info.target[0] / w, info.target[1] / h
+        check("一鍵通關的結算畫面：點「下一關」", abs(tx - 0.679) < 0.03 and abs(ty - 0.853) < 0.03, f"({tx:.3f},{ty:.3f})")
     # 12/17 晚雷電 14（1600×900 adb 截圖）中文版遊戲的結算畫面
     img = load("ld14_result_zh.png")
     info = V.analyze(img, pal)

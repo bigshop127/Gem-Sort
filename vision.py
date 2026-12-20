@@ -676,15 +676,23 @@ def find_result_buttons(img: np.ndarray) -> Optional[dict]:
     hue, sat, val = _hsv(small)
     blue = (hue >= 190) & (hue <= 222) & (sat >= 0.35) & (sat <= 0.75) & (val >= 0.30)
     yellow = (hue >= 36) & (hue <= 52) & (sat >= 0.45) & (sat <= 0.80) & (val >= 0.30)
+    # 用「一鍵通關」過關的結算畫面，中間的「分享」是灰的（12/20 實機第 21 關）：藍、灰、黃
+    gray = (sat <= 0.10) & (val >= 0.45) & (val <= 0.80)
     blues = _button_blobs(blue, val, f, y_off, iw)
     yellows = _button_blobs(yellow, val, f, y_off, iw)
+    grays = _button_blobs(gray, val, f, y_off, iw)
     for b in blues:
-        row = sorted((yb for yb in yellows if abs(yb.y - b.y) <= 0.04 * ih and yb.x > b.x
-                      and 0.7 <= yb.w / b.w <= 1.4), key=lambda q: q.x)
+        def in_row(q: Blob) -> bool:
+            return abs(q.y - b.y) <= 0.04 * ih and q.x > b.x and 0.7 <= q.w / b.w <= 1.4
+        row = sorted((yb for yb in yellows if in_row(yb)), key=lambda q: q.x)
         if len(row) >= 2:
             row = row[:2]
             active = float(np.mean([yb.val for yb in row])) >= BTN_ACTIVE_VAL
             return {"blue": b, "yellows": row, "active": active, "red": red_dark}
+        mids = [g for g in grays if in_row(g) and row and g.x < row[0].x]
+        if len(row) == 1 and mids:
+            mid = min(mids, key=lambda q: q.x)
+            return {"blue": b, "yellows": [mid, row[0]], "active": row[0].val >= BTN_ACTIVE_VAL, "red": red_dark}
     return None
 
 
@@ -698,10 +706,12 @@ class ScreenInfo:
 
 def analyze(img: np.ndarray, palette: Optional[Palette] = None) -> ScreenInfo:
     """一張畫面 → 它是什麼畫面、要看/點哪裡。"""
-    board = build_board(img, palette)
-    if board is not None:
-        return ScreenInfo("level", board=board)
+    # 先認結算按鈕：結算畫面底下的盤面只是變暗，有時還認得出幾根管子（12/20 實機：被當成關卡、讀不準而停手）
     btn = find_result_buttons(img)
+    if btn is None:
+        board = build_board(img, palette)
+        if board is not None:
+            return ScreenInfo("level", board=board)
     if btn is not None:
         ih, iw = img.shape[:2]
         if btn["active"]:

@@ -65,7 +65,7 @@ import vision as V  # noqa: E402
 
 # ---------------------------------------------------------------- 外觀（跟前兩個輔助器同一套）
 
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 UI_FONT = "Microsoft JhengHei UI"
 BG = "#1c1f24"
 BG_PANEL = "#262a31"
